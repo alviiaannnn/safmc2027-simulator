@@ -7,10 +7,10 @@ export { jam }
 export const LAMA = 900, PERJALANAN = 6, GANTI_BATERAI = 45
 /** Berapa meter bagian teratas drone melewati tinggi dinding. Buku aturan 3.3.3 nomor 5: drone tidak boleh terbang di atas dinding. */
 export const lebihTinggi = d => d.k.o[2] + PUNCAK - TINGGI
-/** Undian pesanan meja: 6 bola dan 6 kubus dibagi dua-dua. Meja lalu diwarnai menurut pesanannya. */
+/** Undian pesanan: tiap meja saji minta satu payload, bola atau kubus, dan keduanya pasti ada. Meja lalu diwarnai menurut pesanannya. */
 export function undi(A, benih) {
-  const r = acak(benih * 101 + 5), I = [...Array(6).fill('bola'), ...Array(6).fill('kubus')]; for (let i = 11; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [I[i], I[j]] = [I[j], I[i]] }
-  return A.drop.filter(k => k.no).sort((a, b) => a.no - b.no).map((k, i) => k.minta = I.slice(2 * i, 2 * i + 2).sort())
+  const r = acak(benih * 101 + 5), M = A.drop.filter(k => k.no).sort((a, b) => a.no - b.no), I = M.map((_, i) => ['bola', 'kubus'][i] ?? (r() < .5 ? 'bola' : 'kubus')); for (let i = M.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [I[i], I[j]] = [I[j], I[i]] }
+  return M.map((k, i) => k.minta = I[i])
 }
 
 /** Mengikuti nasib setiap payload: diambil, dilepas, lalu berhenti di mana. Dipakai misi dan latihan. */
@@ -33,18 +33,20 @@ export class Misi {
   /** umumkan: pesanan meja diberitahukan sejak awal, seperti di lomba. Kalau tidak, pilot harus melihat warna mejanya dulu, dan pesanan baru tercatat sesudah terlihat kamera. */
   constructor(d, { benih = 1, cadangan = 3, umumkan = !d.arena.rahasia } = {}) {
     this.d = d; this.umumkan = umumkan; this.catat = new Pencatat(d); this.t = 0; this.perjalanan = 0; this.drone = 1; this.cadangan = cadangan; this.pesan = []; this.pelanggaran = 0; this.selesai = null; this.lalu = {}; this.keluar = { bola: 0, kubus: 0 }; this.masuk = { hijau: 0, merah: 0 }; this.poinAkhir = 0
-    this.meja = ['bola', 'kubus'].every(j => d.arena.pickup.some(z => z.jenis === j)) ? undi(d.arena, benih).map(minta => ({ minta, isi: [], tahu: umumkan, lihat: 0 })) : []; if (this.meja.length && !umumkan) this.kabar('Lihat dulu warna meja di ujung labirin: merah = bola, hijau = kubus'); this.sisiGaris = this.diPantry(); this.jatuh = 0          // arena rekaman 2026 hanya punya beanbag, jadi tanpa pesanan
+    this.meja = ['bola', 'kubus'].every(j => d.arena.pickup.some(z => z.jenis === j)) ? undi(d.arena, benih).map(minta => ({ minta, isi: false, tahu: umumkan, lihat: 0 })) : []; if (this.meja.length && !umumkan) this.kabar('Lihat dulu warna meja di ujung labirin: merah = bola, hijau = kubus'); this.sisiGaris = this.diPantry(); this.jatuh = 0          // arena rekaman 2026 hanya punya beanbag, jadi tanpa pesanan
   }
   diPantry() { const g = this.d.arena.garis; return g == null || this.d.k.p[1] < g }
   kabar(teks, jenis = 'info') { this.pesan.unshift({ t: this.t, teks, jenis }); if (this.pesan.length > 40) this.pesan.pop() }
   sekali(kunci, teks, ada) { const w = this.lalu[kunci] ?? 0; this.lalu[kunci] = ada ? w + .01 : Math.max(0, Math.min(w, .3) - .01); if (ada && w <= .2 && w + .01 > .2) { this.pelanggaran++; this.kabar(teks, 'langgar') } }      // satu kejadian = satu catatan, harus bertahan 0,2 detik
   /** Warna meja k terbaca kamera: dekat, di tengah pandangan, tidak terlalu miring, dan tidak terhalang dinding. */
   tampak(k) { const { k: { o, q }, cfg: { kamera: K }, arena } = this.d, m = putar(q, K.posisi), v = putar(q, [Math.cos(K.tunduk * DER), 0, -Math.sin(K.tunduk * DER)]), x = o[0] + m[0], y = o[1] + m[1], e = [k.x - x, k.y - y, KOTAK.alas - o[2] - m[2]], n = Math.hypot(...e); return n < 4 && -e[2] > .2 * n && e[0] * v[0] + e[1] * v[1] + e[2] * v[2] > .7 * n && !arena.dinding.some(s => silang(s, x, y, k.x, k.y)) }
-  get poin() { return this.masuk.hijau + this.masuk.merah + this.meja.reduce((s, m) => s + 2 * m.isi.length + (m.isi.length === m.minta.length ? 2 : 0), 0) }
+  get terisi() { return this.meja.filter(m => m.isi).length }
+  /** Tiap beanbag 1. Tiap meja 4: 2 untuk payloadnya dan 2 karena pesanannya lengkap. */
+  get poin() { return this.masuk.hijau + this.masuk.merah + 4 * this.terisi }
   langkah(dt = .01) {
     if (this.selesai) return; const { d } = this, A = d.arena, [x, y] = d.k.p, dalam = this.diPantry(); this.t += dt
     if (dalam !== this.sisiGaris && Math.abs(y - A.garis) > .12) { this.sisiGaris = dalam; if (!dalam) { this.perjalanan++; this.kabar(this.perjalanan > PERJALANAN ? 'Perjalanan ke-7 tidak boleh. Misi berakhir.' : `Keluar pantry, perjalanan ${this.perjalanan} dari ${PERJALANAN}`, this.perjalanan > PERJALANAN ? 'langgar' : 'info'); if (this.perjalanan > PERJALANAN) return this.akhiri('Jatah 6 perjalanan habis') } }
-    this.catat.langkah(dt, (apa, m, i) => this.payload(apa, m, i)); for (const k of A.drop) { const e = k.no && this.meja[k.no - 1]; if (e && !e.tahu) { e.lihat = this.tampak(k) ? e.lihat + dt : 0; if (e.tahu = e.lihat > .3) this.kabar(`Meja ${k.no} minta ${e.minta[0] === e.minta[1] ? '2 ' + e.minta[0] : e.minta.join(' dan ')}${this.meja.every(m => m.tahu) ? '. Semua pesanan sudah terlihat' : ''}`) } }
+    this.catat.langkah(dt, (apa, m, i) => this.payload(apa, m, i)); for (const k of A.drop) { const e = k.no && this.meja[k.no - 1]; if (e && !e.tahu) { e.lihat = this.tampak(k) ? e.lihat + dt : 0; if (e.tahu = e.lihat > .3) this.kabar(`Meja ${k.no} minta ${e.minta}${this.meja.every(m => m.tahu) ? '. Semua pesanan sudah terlihat' : ''}`) } }
     for (const [jenis, dr, bahan] of [['bola', 'eskrim', 'hijau'], ['kubus', 'oven', 'merah']]) {
       const di = didalam(A.daerah[dr], x, y); if (this.lalu['di' + dr] && !di) for (const s of this.catat.S.values()) if (s.status === 'dibawa' && s.m.jenis === jenis && !s.keluar) { s.keluar = true; if (++this.keluar[jenis] > this.masuk[bahan]) { s.lebih = true; this.pelanggaran++; this.kabar(`${NAMA[jenis]()} ke-${this.keluar[jenis]} dibawa keluar, padahal baru ${this.masuk[bahan]} beanbag ${bahan} masuk. Tidak dihitung.`, 'langgar') } } this.lalu['di' + dr] = di
     }
@@ -54,7 +56,7 @@ export class Misi {
     this.sekali('seret', 'Payload diseret di luar zona pickup', d.dilantai && !zona && d.dekat.some(m => m.sisi !== null) && Math.hypot(d.k.v[0], d.k.v[1]) > .05)
     const rusak = d.D.utuh.some(u => u < 1) || miring(d.k.q).some(m => Math.abs(m) > 100), berhenti = Math.hypot(...d.k.v) < .1 && (d.dilantai || rusak); this.jatuh = rusak && berhenti ? this.jatuh + dt : 0
     if (this.jatuh > 1.5) { if (dalam) this.kabar('Drone jatuh di pantry. Boleh diambil dan diperbaiki, lalu mulai lagi dari launchpad.', 'langgar'); else this.kabar(`Drone jatuh di luar pantry dan tidak boleh diambil sampai misi selesai.`, 'langgar'); if (!dalam && ++this.drone > this.cadangan) return this.akhiri('Semua drone jatuh'); if (dalam) this.t += GANTI_BATERAI; this.ulang(1); if (!dalam) this.kabar(`Memakai drone ke-${this.drone} dari ${this.cadangan}`) }
-    if (this.meja.length ? this.meja.every(m => m.isi.length === m.minta.length) : this.masuk.hijau + this.masuk.merah === 12) return this.akhiri(this.meja.length ? 'Semua meja saji lengkap' : 'Semua beanbag masuk')
+    if (this.meja.length ? this.terisi === this.meja.length : this.masuk.hijau + this.masuk.merah === 12) return this.akhiri(this.meja.length ? 'Semua meja saji lengkap' : 'Semua beanbag masuk')
     if (this.t >= LAMA) this.akhiri('Waktu 15 menit habis')
   }
   payload(apa, m, i) {
@@ -66,13 +68,13 @@ export class Misi {
     if (!sah) return this.kabar(`${n} masuk kotak, tetapi tidak dihitung`, 'meleset')
     if (m.jenis === 'beanbag') { if (k.terima !== m.warna) return this.kabar(`${n} masuk kotak yang salah`, 'meleset'); this.masuk[m.warna]++; this.poinAkhir = this.t; return this.kabar(`${n} masuk, +1. Boleh mengambil ${this.masuk[m.warna]} ${m.warna === 'hijau' ? 'bola' : 'kubus'}.`, 'poin') }
     const e = k.no && this.meja[k.no - 1]; if (!e) return this.kabar(`${n} masuk kotak yang salah`, 'meleset')
-    const perlu = e.minta.filter(j => j === m.jenis).length - e.isi.filter(j => j === m.jenis).length; if (perlu <= 0) return this.kabar(`Meja ${k.no} tidak meminta ${n.toLowerCase()} lagi`, 'meleset')
-    e.isi.push(m.jenis); this.poinAkhir = this.t; const penuh = e.isi.length === e.minta.length; this.kabar(`${n} di meja ${k.no}, +2${penuh ? '. Meja lengkap, +2' : ''}`, 'poin')
+    if (e.isi || e.minta !== m.jenis) return this.kabar(`Meja ${k.no} ${e.isi ? 'sudah terisi' : 'tidak meminta ' + m.jenis}`, 'meleset')
+    e.isi = true; this.poinAkhir = this.t; this.kabar(`${n} di meja ${k.no}, +2. Pesanan meja lengkap, +2`, 'poin')
   }
   /** Baterai baru dari regu di pantry. Hanya bisa saat drone di lantai pantry dan motor mati; jam misi tetap berjalan. */
   gantiBaterai() { const { d } = this; if (this.selesai) return ''; if (!this.diPantry()) return 'Ganti baterai hanya bisa di pantry.'; if (!d.dilantai || d.D.fc.arm) return 'Mendarat dan matikan arm dulu.'; this.t += GANTI_BATERAI; this.ulang(1); this.kabar(`Baterai diganti, ${GANTI_BATERAI} detik terpakai`); return '' }
   ulang(isi) { this.d.taruh(...this.d.arena.mulai, { isi }); this.sisiGaris = this.diPantry(); this.jatuh = 0; for (const s of this.catat.S.values()) if (s.status === 'dibawa') s.status = 'gugur' }
-  akhiri(sebab) { this.selesai = { sebab, poin: this.poin, waktu: Math.min(this.t, LAMA), poinAkhir: this.poinAkhir, perjalanan: Math.min(this.perjalanan, PERJALANAN), pelanggaran: this.pelanggaran, meja: this.meja.filter(m => m.isi.length === m.minta.length).length, hijau: this.masuk.hijau, merah: this.masuk.merah }; this.kabar(`Misi selesai: ${sebab}. ${this.poin} poin.`, 'poin') }
+  akhiri(sebab) { this.selesai = { sebab, poin: this.poin, waktu: Math.min(this.t, LAMA), poinAkhir: this.poinAkhir, perjalanan: Math.min(this.perjalanan, PERJALANAN), pelanggaran: this.pelanggaran, meja: this.terisi, hijau: this.masuk.hijau, merah: this.masuk.merah }; this.kabar(`Misi selesai: ${sebab}. ${this.poin} poin.`, 'poin') }
 }
 
 // ---------------------------------------------------------------- latihan pendek
@@ -81,7 +83,7 @@ const rata = a => a.reduce((s, v) => s + v, 0) / (a.length || 1), cm = v => `${M
 export function isiBay(d, jenis, sisi, warna = 'hijau') {
   const h = arah(d.k.q), [x, y] = d.k.o, c = Math.cos(h), n = Math.sin(h), a = -.0277, b = (sisi ? -1 : 1) * .0505, m = d.buatPayload({ jenis, warna, x: 0, y: 0, arah: 0 }); m.B.setTranslation({ x: x + c * a - n * b, y: y + n * a + c * b, z: .001 }, true); m.B.setRotation({ x: 0, y: 0, z: Math.sin(h / 2), w: Math.cos(h / 2) }, true); d.muat.push(m); return m
 }
-const baru = (d, u) => { u.catat = new Pencatat(d) }, cocok = (m, k) => m.jenis === 'beanbag' ? k.terima === m.warna : k.terima === 'saji' && (k.minta?.includes(m.jenis) ?? true)
+const baru = (d, u) => { u.catat = new Pencatat(d) }, cocok = (m, k) => m.jenis === 'beanbag' ? k.terima === m.warna : k.terima === 'saji' && (k.minta ?? m.jenis) === m.jenis
 /** kejutan: petunjuk pengganti saat arenanya dirahasiakan. Latihan tanpa petunjuk itu tidak punya mode kejutan. */
 export const LATIHAN = [
   { id: 'melayang', nama: 'Melayang dan mendarat', arena: 'lapangan', petunjuk: 'Naik, lalu diam 15 detik di atas tengah lingkaran payload setinggi 0,6 sampai 1,2 m. Sesudah itu mendarat tepat di tengah.',

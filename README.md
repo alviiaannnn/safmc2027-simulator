@@ -78,6 +78,8 @@ Untuk merasakan drone yang melemah, geser **Baterai saat mulai** ke 5 sampai 10%
 
 ### Pesanan meja: diberi tahu atau dilihat dulu
 
+Tiap meja saji minta **satu** payload, bola atau kubus. Nilai penuhnya 36 poin: 12 dari beanbag dan 4 dari tiap meja. Misi berakhir begitu keenam meja terisi, seperti di babak gugur (buku aturan halaman 13), jadi sisa beanbag harus masuk sebelum meja terakhir.
+
 Di bawah **Misi 15 menit** ada dua pilihan. Pesanannya diacak lagi setiap kali terbang.
 
 - **Diberi tahu di awal.** Sebelum terbang muncul daftar yang harus diambil dan mejanya. Jam baru berjalan sesudah **Mulai** ditekan. Di lomba juga begitu: pesanan diumumkan di awal tiap ronde (buku aturan halaman 12).

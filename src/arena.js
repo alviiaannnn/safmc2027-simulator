@@ -79,10 +79,10 @@ export function dariDenah(d, nama) {
   })
 }
 
-/** Lapangan latihan kecil tanpa sekat, untuk melayang, mengambil, dan menjatuhkan. Dengan benih: urutan dan letak kotaknya diacak, dan tiap meja meminta satu jenis payload. */
+/** Lapangan latihan kecil tanpa sekat, untuk melayang, mengambil, dan menjatuhkan. Dengan benih: urutan dan letak kotaknya diacak, dan pesanan mejanya ditukar. */
 export function lapangan(jenis = 'beanbag', benih) {
-  const drop = [{ terima: 'hijau', x: 4, y: 2.6, s: 1.4 }, { terima: 'merah', x: 4, y: .6, s: 1.4 }, { terima: 'saji', no: 1, minta: ['bola'], x: 4, y: -1.2, s: .7 }, { terima: 'saji', no: 2, minta: ['kubus'], x: 4, y: -2.6, s: .7 }]
-  if (benih != null) { const r = acak(benih * 6007 + 3), M = r() < .5 ? ['bola', 'kubus'] : ['kubus', 'bola']; let y = -4.3; for (const k of drop) if (k.no) k.minta = [M[k.no - 1]]; drop.sort(() => r() - .5); const sela = drop.map(() => .3 + r()), t = 4.1 / sela.reduce((a, b) => a + b); drop.forEach((k, i) => { y += i ? sela[i] * t : 0; k.y = y + k.s / 2; k.x = 2.7 + 1.9 * r(); y += k.s }) }
+  const drop = [{ terima: 'hijau', x: 4, y: 2.6, s: 1.4 }, { terima: 'merah', x: 4, y: .6, s: 1.4 }, { terima: 'saji', no: 1, minta: 'bola', x: 4, y: -1.2, s: .7 }, { terima: 'saji', no: 2, minta: 'kubus', x: 4, y: -2.6, s: .7 }]
+  if (benih != null) { const r = acak(benih * 6007 + 3), M = r() < .5 ? ['bola', 'kubus'] : ['kubus', 'bola']; let y = -4.3; for (const k of drop) if (k.no) k.minta = M[k.no - 1]; drop.sort(() => r() - .5); const sela = drop.map(() => .3 + r()), t = 4.1 / sela.reduce((a, b) => a + b); drop.forEach((k, i) => { y += i ? sela[i] * t : 0; k.y = y + k.s / 2; k.x = 2.7 + 1.9 * r(); y += k.s }) }
   return rapikan({ id: 'lapangan', nama: 'Lapangan latihan', batas: [-6, -5, 6, 5], dinding: [[-6, 5, 6, 5]], jaring: [[-6, -5, 6, -5], [-6, -5, -6, 5], [6, -5, 6, 5], [-6, 5, 6, 5]], launchpad: [-5.2, -1.2, -2.8, 1.2], garis: null, mulai: [-4, 0, 0], daerah: {}, pickup: [{ jenis, x: 0, y: 0 }], drop, benih })
 }
 
