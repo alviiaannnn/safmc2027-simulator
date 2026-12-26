@@ -99,7 +99,8 @@ export class Tampilan {
       else tambah([papan(.025, .089, -.032, .032, 0, .01), ...dua(.025, .089, .03, .032, .01, .02), papan(.087, .089, -.03, .03, .01, .02)], lam(0xe9ebec))
       return g
     }
-    const [a, b] = m.clip, plastik = kilap(0xffffff, { transparent: true, opacity: .13, shininess: 90, specular: 0xffffff, depthWrite: false }); tambah(kotak([.008, 0, (a + b) / 2], [.008, .0105, (b - a) / 2]), kilap(0x111112))
+    if (!m.jenis) { const [a, b] = m.clip; tambah(kotak([.008, 0, (a + b) / 2], [.008, .0105, (b - a) / 2]), kilap(0x111112)); return g }                                     // clip: benda sendiri, bergerak di ujung leher plastiknya
+    const plastik = kilap(0xffffff, { transparent: true, opacity: .13, shininess: 90, specular: 0xffffff, depthWrite: false })
     if (m.jenis === 'beanbag') tambah([lonjong([.064, 0, .05], [.051, .0155, .047]), lonjong([.017, 0, .024], [.018, .0165, .02]), lonjong([.058, 0, .082], [.036, .009, .025])], lam(hijau ? 0x18a84c : 0xc41b2b))          // kain lembut: menggembung di bawah clip, meruncing di atas
     else if (m.jenis === 'bola') { tambah(lonjong([.074, 0, .0465], [.0445, .0445, .0445]), lam(0xd0142c)); g.add(jala(mergeGeometries([new THREE.IcosahedronGeometry(.0475, 2).translate(.074, 0, .0485), kotak([.024, 0, .078], [.012, .008, .018]).toNonIndexed()]), plastik)) }
     else { tambah(kotak([.0563, 0, .0405], [.0285, .0285, .0295]), lam(0xd0142c)); g.add(jala(kotak([.0563, 0, .042], [.0302, .0292, .0315]), plastik)) }
@@ -121,7 +122,7 @@ export class Tampilan {
     B.position.set(...po); B.quaternion.set(...pq)
     for (let i = 0; i < 4; i++) { const b = this.baling[i], n = w.D.w[i]; b.a += (n > 260 ? 2.4 + 1.7 * Math.random() : n * dt) * (i === 0 || i === 3 ? -1 : 1); b.bilah.rotation.z = b.a; b.bilah.material.opacity = n > 260 ? .2 : 1; b.cakram.visible = n > 200; const u = w.D.utuh[i]; b.bilah.scale.setScalar(u < 1 ? .55 : 1); b.cakram.scale.setScalar(u < 1 ? .55 : 1) }
     for (const s of [0, 1]) { this.roda[s].rotation.y += w.vr[s] / .0175 * dt; this.rak[s].position.x = -this.cfg.magnet.tarik * w.tarik[s]; this.gigi[s].rotation.y = -this.cfg.magnet.tarik * w.tarik[s] / .0125 }
-    const benda = [...w.muat, ...w.tatakan]; for (const [m, g] of this.muatan) if (!benda.includes(m)) { S.remove(g); this.muatan.delete(m) } for (const m of benda) { let g = this.muatan.get(m); if (!g) this.muatan.set(m, g = this.payload(m)); if (m.B.isSleeping() && g.userData.diam) continue; g.position.copy(m.B.translation()); g.quaternion.copy(m.B.rotation()); g.userData.diam = m.B.isSleeping() }
+    const benda = [...w.muat, ...w.muat.map(m => m.jepit), ...w.tatakan]; for (const [m, g] of this.muatan) if (!benda.includes(m)) { S.remove(g); this.muatan.delete(m) } for (const m of benda) { let g = this.muatan.get(m); if (!g) this.muatan.set(m, g = this.payload(m)); if (m.B.isSleeping() && g.userData.diam) continue; g.position.copy(m.B.translation()); g.quaternion.copy(m.B.rotation()); g.userData.diam = m.B.isSleeping() }
     const L = this.matahari; L.target.position.set(...po); L.position.copy(L.target.position).add(this.arahLampu); this.sasaran.visible = !!sasaran; if (sasaran) this.sasaran.position.set(sasaran.x, sasaran.y, 0); this.penanda.visible = mode === 'atas'; this.gedung.visible = mode !== 'atas'
     const f = this.lensa.uniforms; r.shadowMap.autoUpdate = true; f.datar.value = mode === 'fpv' ? 0 : 1; let E = 1
     if (mode === 'fpv') {

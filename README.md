@@ -51,7 +51,7 @@ Supaya radio tidak memancar sama sekali, gandakan model drone di radio, beri nam
 | W S | naik, turun |
 | A D | putar kiri, kanan |
 | Panah | maju, mundur, geser |
-| I K J L | roda maju, mundur, belok |
+| I K J L | roda maju, mundur, belok. Di lantai motor ikut mati supaya roda tidak selip |
 | Q E | lepas atau tahan magnet kiri, kanan |
 | C | ganti kamera: FPV, luar, atas. Di mode Kejutan hanya FPV |
 | R | ulang dari awal |
@@ -70,7 +70,7 @@ Keyboard dibantu autopilot: saat tombol dilepas drone mengerem sendiri, dan W be
 
 - **Latihan bebas** di semua arena.
 - **Misi 15 menit** dengan wasit dan poin menurut buku aturan 2027.
-- **Enam latihan pendek** dengan nilai 0 sampai 100: melayang dan mendarat, mengambil dua payload, drop ke kotak 1,4 m dan 0,7 m, drop satu sisi, rute labirin, pulang dengan baterai hampir habis.
+- **Delapan latihan pendek** dengan nilai 0 sampai 100: melayang dan mendarat, mengambil dua beanbag, mengambil dua kubus, mengambil dua bola, drop ke kotak 1,4 m dan 0,7 m, drop satu sisi, rute labirin, pulang dengan baterai hampir habis.
 
 Arena: buku aturan 2027, acak, arena 1 dan 2 dari rekaman 2026, atau denah baru dari `peta-labirin/peta.py` lewat "pilih berkas denah JSON".
 
@@ -97,15 +97,14 @@ Drone tidak boleh lebih tinggi dari dinding (1,9 m), di mana pun di arena.
 
 ### Mengambil payload
 
-1. Mendarat di zona payload, lalu matikan arm.
-2. Jalan maju dengan roda ke clip payload. Payload tertarik ke magnet. Teruskan sampai mentok: drone tertahan dan tidak bisa maju lagi.
-3. Nyalakan arm lagi dan naik, atau mundur dulu. Payload ikut, tatakannya tertinggal di lantai.
+1. Mendarat di tengah zona payload, lalu **matikan arm**. Di keyboard, motor mati sendiri begitu tombol roda ditekan di lantai.
+2. Luruskan clip hitamnya dengan tengah bay, lalu maju dengan roda. Meleset 15 mm atau miring 15 derajat biasanya masih menempel.
+3. Begitu berbunyi klik dan drone tertahan, lepaskan roda. Kalau terus didorong, drone berputar 5 sampai 25 derajat ke sisi payload itu, lalu berhenti.
+4. Mundur lurus dan ambil payload kedua di sisi lain, atau nyalakan arm lagi dan naik. Payload ikut, tatakannya tertinggal di lantai.
 
-**Jangan naik begitu payload menempel; dorong dulu sampai mentok.** Payload yang belum mentok duduk miring, sampai 1 cm lebih rendah. Sesudah mendarat lagi ia terseret di lantai: drone jadi lambat, dan payload kedua susah diambil. Simulator memberi tahu kalau ini terjadi.
+**Kenapa arm harus mati.** Selama arm menyala, FC memutar motor untuk meluruskan drone. Roda kehilangan tapak, lalu drone bergeser saat menyentuh clip. Pilot tiruan yang mencoba 20 kali dengan motor menyala hanya berhasil mengambil kubus 2 kali dan bola 3 kali. Dengan motor mati ia berhasil 20 kali untuk keduanya.
 
-Kalau tetap arm saat menggelinding, FC ikut memutar motor untuk meluruskan drone. Satu roda lalu kehilangan tapak dan drone susah dibelokkan.
-
-Lepaskan stik roda begitu drone tertahan. Kalau roda terus didorong, drone berputar sampai sekitar 15 derajat ke sisi payload itu.
+Kubus yang meleset lebih dari 20 mm ke arah tengah drone tertahan sekat tengah, lalu terguling kalau terus didorong. Beanbag yang diambil sangat menyerong bisa lepas saat drone mundur. Dalam kedua keadaan itu mundur, luruskan, lalu coba lagi.
 
 ### Kejutan: labirin dan drop yang tidak diberitahukan
 

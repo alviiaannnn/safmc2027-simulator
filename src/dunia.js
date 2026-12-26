@@ -17,10 +17,17 @@ const DINDING_MAGNET = [[-.03675, 0, -.0449], [.00905, .1, .0449]]
 const K = (x0, x1, y0, y1, z0, z1) => ({ k: [[(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2]] }), sepasang = (x0, x1, y0, y1, z0, z1) => [K(x0, x1, y0, y1, z0, z1), K(x0, x1, -y1, -y0, z0, z1)]
 /** Payload yang terbawa: isi, plastik, dan clip, tanpa tatakan. k: kotak [tengah, setengah ukuran, putar z], b: bola, p: prisma [titik, bawah, atas]. clip: [bawah, atas]. m = bagian dari berat, sisanya clip. alas = tinggi bagian bawahnya dari lantai. */
 export const BENTUK = {
-  beanbag: { clip: [.042, .092], alas: .003, pantul: .05, bagian: [{ ...K(.012, .1155, -.0155, .0155, .003, .102), m: .85 }] },
-  bola: { clip: [.051, .102], alas: .002, pantul: .3, bagian: [{ b: [[.074, 0, .0465], .0445], m: .68 }, { ...K(.048, .088, -.016, .016, .002, .006), m: .02 }] },                  // telapak kecil: bola yang terbungkus plastik tidak menggelinding sendiri
-  kubus: { clip: [.03, .081], alas: .01, pantul: .1, bagian: [{ ...K(.026, .0865, -.0288, .0288, .01, .073), m: .65 }] }
+  beanbag: { clip: [.042, .092], alas: .003, pantul: .05, bagian: [{ ...K(.012, .1155, -.0135, .0135, .003, .102), m: .85 }] },                                             // lebar aslinya 31 mm, tetapi isinya lunak dan bisa terjepit 2 mm di tiap sisi
+  bola: { clip: [.051, .102], kaku: true, alas: .002, pantul: .3, bagian: [{ b: [[.074, 0, .0465], .0445], m: .68 }, { ...K(.036, .088, -.016, .016, .002, .006), m: .02 }] },                  // telapak: pengganti gesekan kantong di mangkuk. Tanpa ini berat clip di depan menggulingkan bola begitu tersenggol sedikit
+  kubus: { clip: [.03, .081], alas: .01, pantul: .1, bagian: [{ ...K(.0278, .0848, -.0285, .0285, .01, .065), m: .65 }] }                                             // puncak busa 69 mm, 4 mm teratasnya dianggap bisa tertekan, dan plastik longgar di atasnya tidak dihitung: batang penuntun lewat di 70 mm, jadi yang keras membuat kubus terpental begitu drone menunduk sedikit
 }
+/** Leher plastik kubus dan beanbag: clip menjepit ujung kantong, tidak menyatu dengan payload. Jadi clip bisa bergeser dan menoleh, lalu menempel rata ke magnet walau payload-nya miring. Sumbu payload, x ke belakang.
+ *  redam harus lebih besar dari 0,375 x kekakuan x DT: Rapier membagi langkah menjadi 4, jadi pegas dari luar selalu terlambat dan tanpa peredam itu energinya bertambah sendiri (dijaga uji 'dunia').
+ *  Di dalam batas main (m, rad) pegasnya lunak, di luarnya plastik sudah kencang. Ke bawah sengaja kaku, ke atas lunak, jadi payload yang dibawa tidak menopang drone di lantai. Clip bola tetap menyatu (kaku): kantongnya ketat, dan di rekaman 23 Desember dasar bola yang dibawa sejajar atau sedikit di atas roda. ponytail: angkanya ditaksir dari rekaman, bukan diukur; ukur dengan menarik clip pelan-pelan kalau perlu lebih tepat. */
+const LEHER = { x: .016, geser: { lunak: [150, 150, 800], main: [[-.006, .008], [-.012, .012], [0, 0]], kencang: [3000, 3000, 3000], redam: [4, 4, 4] }, toleh: { lunak: [.1, .1, .03], main: [[-.2, .2], [0, .35], [-.45, .45]], kencang: [.5, 2.5, .5], redam: [8e-4, 2.2e-3, 8e-4] } }
+/** Putaran clip terhadap payload, vektor radian di sumbu payload. */
+const toleh = ([a, b, c, d], [e, f, g, h]) => { const x = d * e + a * h + b * g - c * f, y = d * f + b * h + c * e - a * g, z = d * g + c * h + a * f - b * e, w = d * h - a * e - b * f - c * g, n = Math.hypot(x, y, z), k = n < 1e-9 ? 2 : 2 * Math.atan2(n, Math.abs(w)) / n * (Math.sign(w) || 1); return [x * k, y * k, z * k] }, silang = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const pegas = ({ lunak, main, kencang, redam }, u, v) => u.map((d, i) => -lunak[i] * d - kencang[i] * (d - jepit(d, ...main[i])) - redam[i] * v[i])
 // Tatakan bola: bentuk cetakan Tatakan_bola_91.stl, bulat 91 mm dengan bibir depan rendah. Tatakan lama (Body3.stl) lebarnya 94,4 mm dengan sisi lurus dan sudut di depan; di bay selebar 94,8 mm bentuk itu terjepit begitu drone miring sedikit, walau bolanya terlihat pas di antara batang
 const MANGKUK = [...Array(24)].map((_, i) => [.074 + .0455 * Math.cos(i * 15 * DER), .0455 * Math.sin(i * 15 * DER)])
 /** Tatakan (carrier) tertinggal di lantai: tidak bergeser, jadi drone tertahan begitu payload mentok ke dinding belakangnya. luar: yang membentur drone. dalam: yang menahan payload; dindingnya sengaja tebal ke luar supaya tidak tertembus. */
@@ -52,7 +59,7 @@ export class Dunia {
     for (const s of arena.dinding) ruas(s, TINGGI, .02, DINDING); for (const s of arena.jaring) ruas(s, TINGGI_JARING, .01, JARING)
     for (const { x, y, s } of arena.drop) { tetap(RAPIER.ColliderDesc.cuboid(s / 2, s / 2, KOTAK.alas / 2).setTranslation(x, y, KOTAK.alas / 2), WADAH); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) tetap(RAPIER.ColliderDesc.cuboid(a ? .004 : s / 2, a ? s / 2 : .004, KOTAK.sisi / 2).setTranslation(x + a * s / 2, y + b * s / 2, KOTAK.alas + KOTAK.sisi / 2), WADAH, .3) }
     this.alam = { tanah: (x, y) => { for (const k of arena.drop) if (Math.abs(x - k.x) < k.s / 2 && Math.abs(y - k.y) < k.s / 2) return KOTAK.alas; return 0 }, dinding: (x, y) => { let d = 9; if (this.k.p[2] < TINGGI) for (const s of arena.dinding) d = Math.min(d, jarakRuas(s, x, y)); return d } }
-    this.D = new Drone(cfg, benih, isi); this.buatDrone(); this.muat = []; this.tatakan = []; if (payload) this.susun(); this.taruh(...arena.mulai)
+    this.D = new Drone(cfg, benih, isi); this.buatDrone(); this.muat = []; this.tatakan = []; this.susun(payload ? undefined : []); this.taruh(...arena.mulai)
   }
   buatDrone() {
     const { m, c, I } = this.D.massa, W = this.W, B = this.B = W.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setAdditionalMassProperties(m, V(c), V(I), { x: 0, y: 0, z: 0, w: 1 }).setCanSleep(false))
@@ -67,17 +74,17 @@ export class Dunia {
   taruh(x, y, h = 0, { isi } = {}) {
     if (isi != null) { this.D.bat = new this.D.bat.constructor(this.cfg.baterai, isi) } this.D.utuh.fill(1); this.D.w.fill(0); this.D.T.fill(0); this.D.hirup.fill(0); this.D.fc.kunci(); this.D.fc.naik = [0, 0, 1]
     const B = this.B; B.setTranslation(V([x, y, -DASAR - .0004]), true); B.setRotation(sumbuZ(h), true); B.setLinvel(V([0, 0, 0]), true); B.setAngvel(V([0, 0, 0]), true)
-    this.k = { p: A(B.worldCom()), v: [0, 0, 0], a: [0, 0, 0], w: [0, 0, 0], q: Q(B.rotation()), o: A(B.translation()) }; this.vr = [0, 0]; this.beban = [0, 0]; this.tarik = [0, 0]; this.N = [0, 0, 0, 0]; this.bentur = [0, 0, 0, 0]; this.kena = [0, 0, 0, 0]; this.dekat = []; this.lama = 0; this.sentuhBadan = false; this.sentuhLain = ''
+    this.k = { p: A(B.worldCom()), v: [0, 0, 0], a: [0, 0, 0], w: [0, 0, 0], q: Q(B.rotation()), o: A(B.translation()) }; this.vr = [0, 0]; this.tapak = []; this.beban = [0, 0]; this.tarik = [0, 0]; this.N = [0, 0, 0, 0]; this.bentur = [0, 0, 0, 0]; this.kena = [0, 0, 0, 0]; this.dekat = []; this.lama = 0; this.sentuhBadan = false; this.sentuhLain = ''
   }
-  susun(zona = this.arena.pickup) { for (const p of [...this.muat, ...this.tatakan]) this.W.removeRigidBody(p.B); this.muat = zona.flatMap(isiZona).map(q => this.buatPayload(q)); this.tatakan = this.muat.map(m => this.buatTatakan(m)) }
+  susun(zona = this.arena.pickup) { for (const p of [...this.muat, ...this.tatakan]) for (const B of new Set([p.B, p.C ?? p.B])) this.W.removeRigidBody(B); this.hidup = []; this.muat = zona.flatMap(isiZona).map(q => this.buatPayload(q)); this.tatakan = this.muat.map(m => this.buatTatakan(m)) }
   buatTatakan({ jenis, warna, id, B: b }) {
-    const { x, y } = b.translation(), T = TATAKAN[jenis], B = this.W.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, 0).setRotation(b.rotation())), pasang = (q, g) => this.W.createCollider(kolider(q).setFriction(.5).setRestitution(.1).setCollisionGroups(grup(MUATAN, g)), B)
-    pasang(T.luar, DRONE); for (const q of T.dalam) pasang(q, MUATAN); return { jenis, warna, id, B, tatakan: true }
+    const { x, y } = b.translation(), T = TATAKAN[jenis], B = this.W.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, 0).setRotation(b.rotation())), pasang = (q, g) => this.W.createCollider(kolider(q).setFriction(0).setRestitution(.1).setCollisionGroups(grup(MUATAN, g)), B)
+    pasang(T.luar, DRONE); for (const q of T.dalam) pasang(q, MUATAN); return { jenis, warna, id, B, tatakan: true }                // gesekan 0 dirata-rata dengan payload 0,5 menjadi 0,25: kantong plastik di PLA
   }
   buatPayload({ jenis, warna, x, y, arah, z = .0005 }) {
-    const b = BENTUK[jenis], W = this.W, m = this.cfg.payload[jenis], n = this.acakPayload, B = W.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x - .06 * Math.cos(arah) + n * .012 * gauss(this.r), y - .06 * Math.sin(arah) + n * .012 * gauss(this.r), z).setRotation(sumbuZ(arah + n * 5 * DER * gauss(this.r))).setLinearDamping(.02).setAngularDamping(.3)), g = grup(MUATAN, 0xffff)
-    for (const q of [...b.bagian, { ...K(0, .016, -.0105, .0105, ...b.clip), m: 1 - b.bagian.reduce((s, q) => s + q.m, 0) }]) W.createCollider(kolider(q).setMass(q.m * m).setFriction(.5).setRestitution(b.pantul).setCollisionGroups(g), B)
-    return { jenis, warna, B, clip: b.clip, m, sisi: null, id: this.nomor = (this.nomor ?? 0) + 1 }
+    const b = BENTUK[jenis], W = this.W, m = this.cfg.payload[jenis], n = this.acakPayload, D = RAPIER.RigidBodyDesc.dynamic().setTranslation(x - .06 * Math.cos(arah) + n * .012 * gauss(this.r), y - .06 * Math.sin(arah) + n * .012 * gauss(this.r), z).setRotation(sumbuZ(arah + n * 5 * DER * gauss(this.r))).setLinearDamping(.02).setAngularDamping(.3), B = W.createRigidBody(D), C = b.kaku ? B : W.createRigidBody(D)
+    const pasang = (q, B, s) => W.createCollider(kolider(q).setMass(q.m * m).setFriction(.5).setRestitution(b.pantul).setCollisionGroups(grup(MUATAN, s)), B); for (const q of b.bagian) pasang(q, B, 0xffff); pasang({ ...K(0, .016, -.0105, .0105, ...b.clip), m: 1 - b.bagian.reduce((s, q) => s + q.m, 0) }, C, b.kaku ? 0xffff : 0xffff & ~MUATAN)
+    const p = { jenis, warna, B, C, jepit: { B: C, clip: b.clip }, clip: b.clip, m, sisi: null, id: this.nomor = (this.nomor ?? 0) + 1 }; this.hidup.push(p); return p
   }
   servo(ch, i) { const [lo, hi, , n] = this.cfg.fc.servo[i]; return jepit(ch[n - 1], lo, hi) }                                                    // servo 1-4 mengikuti kanal, dibatasi min dan max seperti di Betaflight
   /** Satu langkah 1 ms. ch: 16 kanal radio dalam us. */
@@ -88,25 +95,28 @@ export class Dunia {
     const pulsa = i => { const x = jepit((this.servo(ch, i) - 1500) / 400, -1, 1); return Math.abs(x) < .06 ? 0 : x }, laju = 1.06 * R.maju, maju = pulsa(0) * laju, belok = R.campur ? pulsa(1) * (R.putar * DER * R.jarak / 2 + .1 * R.maju) : 0, f = putar(q, [1, 0, 0]), fl = Math.hypot(f[0], f[1]) || 1, fx = f[0] / fl, fy = f[1] / fl
     for (const i of [0, 1]) this.vr[i] += ((R.campur ? jepit(maju + (i ? -belok : belok), -laju, laju) : pulsa(i) * laju) - this.vr[i] - this.beban[i] * R.maju / R.dorong) * DT / R.jeda; this.beban = [0, 0]
     if (o[2] < .25) for (let i = 0; i < 4; i++) {
-      const r = putar(q, this.tumpu[i]), t = [o[0] + r[0], o[1] + r[1], o[2] + r[2]]; if (t[2] >= 0) { this.N[i] = 0; continue }
+      const r = putar(q, this.tumpu[i]), t = [o[0] + r[0], o[1] + r[1], o[2] + r[2]]; if (t[2] >= 0) { this.N[i] = 0; this.tapak[i] = null; continue }
       const d = [t[0] - p[0], t[1] - p[1], t[2] - p[2]], vx = v[0] + w[1] * d[2] - w[2] * d[1], vy = v[1] + w[2] * d[0] - w[0] * d[2], vz = v[2] + w[0] * d[1] - w[1] * d[0], n = this.N[i] = jepit(-8000 * t[2] - 60 * vz, 0, 150); let sx = vx, sy = vy, mu = .06
-      if (i < 2) { sx -= this.vr[i] * fx; sy -= this.vr[i] * fy; mu = R.gesek } const g = mu * n / (Math.hypot(sx, sy) + .015); if (i < 2) this.beban[i] = -g * (sx * fx + sy * fy); tambah(S, [-g * sx, -g * sy, n], t)
+      if (i < 2) { sx -= this.vr[i] * fx; sy -= this.vr[i] * fy; mu = R.gesek }
+      // ban menggigit lantai seperti pegas kaku dan baru meluncur kalau gayanya melewati batas gesek. Gesekan yang sebanding dengan laju selip membuat drone yang tertahan payload di satu sisi berputar pelan sendiri; di rekaman arahnya tetap
+      const a = this.tapak[i] ??= [0, 0]; a[0] += sx * DT; a[1] += sy * DT; let hx = -5000 * a[0] - 40 * sx, hy = -5000 * a[1] - 40 * sy; const h = Math.hypot(hx, hy); if (h > mu * n) { hx *= mu * n / h; hy *= mu * n / h; a[0] = -hx / 5000; a[1] = -hy / 5000 }
+      if (i < 2) this.beban[i] = hx * fx + hy * fy; tambah(S, [hx, hy, n], t)
     } else this.N.fill(0)
     // --- magnet dan semburan baling-baling, hanya untuk payload di dekat drone
-    if (this.lama++ % 10 === 0) { const L = this.muat.filter(m => { const t = m.B.translation(); return Math.hypot(t.x - o[0], t.y - o[1]) < 1.3 }); for (const m of this.dekat) if (!L.includes(m)) { hapus(m.B); m.sisi = null } this.dekat = L }
-    if (this.lama % 50 === 1) this.muat.forEach((m, i) => {                                                                                                                  // payload yang diam lebih dari 2 m dari drone dipadamkan bersama tatakannya: di Rapier benda tidur pun memakan 40% waktu hitungnya
+    if (this.lama++ % 10 === 0) { const L = this.muat.filter(m => { const t = m.B.translation(); return Math.hypot(t.x - o[0], t.y - o[1]) < 1.3 }); for (const m of this.dekat) if (!L.includes(m)) m.sisi = null; this.dekat = L }
+    if (this.lama % 50 === 1) this.hidup = this.muat.filter((m, i) => {                                                                                                                  // payload yang diam lebih dari 2 m dari drone dipadamkan bersama tatakannya: di Rapier benda tidur pun memakan 40% waktu hitungnya
       const jauh = B => { const t = B.translation(); return Math.hypot(t.x - o[0], t.y - o[1]) > 2 }, T = this.tatakan[i]?.B, hidup = !jauh(m.B) || m.B.isEnabled() && !m.B.isSleeping()
-      if (m.B.isEnabled() !== hidup) m.B.setEnabled(hidup); if (T && T.isEnabled() !== (hidup || !jauh(T))) T.setEnabled(!T.isEnabled())
+      if (m.B.isEnabled() !== hidup) for (const B of [m.B, m.C]) B.setEnabled(hidup); if (T && T.isEnabled() !== (hidup || !jauh(T))) T.setEnabled(!T.isEnabled()); return hidup
     })
-    const dorong = D.T.reduce((a, b) => a + b); for (const m of this.dekat) { if (m.S) hapus(m.B); m.S = null; m.g = [9, 9]; m.tekan = 0; m.t = A(m.B.translation()); m.q = Q(m.B.rotation()) }
+    const dorong = D.T.reduce((a, b) => a + b); for (const m of this.hidup) this.leher(m); for (const m of this.dekat) { m.g = [9, 9]; m.tekan = 0; m.t = A(m.C.translation()); m.q = Q(m.C.rotation()) }
     for (const s of [0, 1]) {
       const tuju = jepit((this.servo(ch, 2 + s) - 1000) / 1000, 0, 1); this.tarik[s] += jepit(tuju - this.tarik[s], -DT / M.waktu, DT / M.waktu); const xm = M.x - M.tarik * this.tarik[s], ym = s ? -M.y : M.y
       for (const m of this.dekat) {
         const { t, q: mq } = m, zc = (m.clip[0] + m.clip[1]) / 2, tengah = putar(mq, [0, 0, zc]), pd = putar(qi, [t[0] + tengah[0] - o[0], t[1] + tengah[1] - o[1], t[2] + tengah[2] - o[2]]); if (Math.abs(pd[0]) > .15 || Math.abs(pd[1] - ym) > .08 || Math.abs(pd[2] - M.z) > .1) continue
         m.g[s] = pd[0] + .0277; const zt = jepit(zc - (pd[2] - M.z), m.clip[0] + .004, m.clip[1] - .004)
         for (const a of JALUR) {
-          const e = putar(mq, [0, a, zc]), c = putar(qi, [t[0] + e[0] - o[0], t[1] + e[1] - o[1], t[2] + e[2] - o[2]]), F = gayaMagnet(c[0] - xm, c[1] - ym, c[2] - M.z); if (!F) continue
-          const u = .0042 * M.kuat, h = putar(q, [-F[0] * u, F[1] * u, F[2] * u]), z = putar(mq, [0, a, zt]), titik = [t[0] + z[0], t[1] + z[1], t[2] + z[2]]; m.tekan += F[0] * u; tambah(m.S ??= { c: A(m.B.worldCom()), F: [0, 0, 0], M: [0, 0, 0] }, h, titik); tambah(S, lawan(h), titik)
+          const e = putar(mq, [0, a, zc]), c = putar(qi, [t[0] + e[0] - o[0], t[1] + e[1] - o[1], t[2] + e[2] - o[2]]), F = gayaMagnet(Math.max(c[0], -.0277) - xm, c[1] - ym, c[2] - M.z); if (!F) continue                       // clip tidak bisa lebih dekat dari muka dinding, walau benturan Rapier menembus 1 mm
+          const u = .0042 * M.kuat, h = putar(q, [-F[0] * u, F[1] * u, F[2] * u]), z = putar(mq, [0, a, zt]), titik = [t[0] + z[0], t[1] + z[1], t[2] + z[2]]; m.tekan += F[0] * u; tambah(m.S ??= { c: A(m.C.worldCom()), F: [0, 0, 0], M: [0, 0, 0] }, h, titik); tambah(S, lawan(h), titik)
         }
       }
     }
@@ -115,14 +125,23 @@ export class Dunia {
       m.sisi = m.g[0] < .006 ? 0 : m.g[1] < .006 ? 1 : null; if (dorong < 1 || m.sisi !== null) continue
       const t = m.B.worldCom(), dx = t.x - o[0], dy = t.y - o[1], r = Math.hypot(dx, dy) + 1e-6, h = Math.max(o[2] - t.z, 0); if (h <= 0) continue                             // angin baling-baling yang menyebar di lantai: payload ringan bisa tergeser bila drone melayang rendah tepat di sampingnya
       const vj = Math.sqrt(dorong / (.18 * 2 * Math.PI * RHO)), lt = Math.exp(-t.z / .15) / (1 + (h / 1.5) ** 2) * Math.min(vj / Math.max(r, .3), 9) * jepit(r / .25, 0, 1), bw = Math.sqrt(dorong / 4 / (2 * RHO * .0248)) * 1.6 * Math.exp(-((r / .22) ** 2)) / (1 + (h / 1.2) ** 2), f = .5 * RHO * .011 * lt * lt
-      const { F } = m.S ??= { F: [0, 0, 0], M: [0, 0, 0] }; F[0] += f * dx / r; F[1] += f * dy / r; F[2] -= .5 * RHO * .006 * bw * bw
+      const { F } = m.P ??= { F: [0, 0, 0], M: [0, 0, 0] }; F[0] += f * dx / r; F[1] += f * dy / r; F[2] -= .5 * RHO * .006 * bw * bw
     }
-    for (const m of this.dekat) if (m.S) beri(m.B, m.S, m.tekan !== 0)
+    for (const m of this.hidup) { const bangun = m.gerak || !!m.tekan; if (m.S) beri(m.C, m.S, bangun); if (m.P) beri(m.B, m.P, bangun) }
     hapus(B); beri(B, S, true); W.step(); this.t += DT; if (this.lama % 10 === 0) this.periksaSentuhan()
+  }
+  /** Leher plastik antara clip dan payload: pegas dan peredam yang sama besar di kedua benda. Yang sudah tidur dibiarkan tidur. */
+  leher(m) {
+    const { B, C } = m, tidur = [B.isSleeping(), C.isSleeping()]; m.gerak = false; m.S = m.P = null; if (tidur[0] && tidur[1]) return
+    hapus(B); if (B === C) return; hapus(C); const q = Q(B.rotation()), qi = balik(q), qc = Q(C.rotation()), j = [LEHER.x, 0, (m.clip[0] + m.clip[1]) / 2], cb = A(B.worldCom()), cc = A(C.worldCom()), vb = A(B.linvel()), vc = A(C.linvel()), wb = A(B.angvel()), wc = A(C.angvel()), tb = A(B.translation()), tc = A(C.translation()), rb = putar(q, j), rc = putar(qc, j)
+    const pb = tb.map((v, i) => v + rb[i]), pc = tc.map((v, i) => v + rc[i]), laju = (v, w, p, c) => { const x = p[0] - c[0], y = p[1] - c[1], z = p[2] - c[2]; return [v[0] + w[1] * z - w[2] * y, v[1] + w[2] * x - w[0] * z, v[2] + w[0] * y - w[1] * x] }, a = laju(vb, wb, pc, cb), b = laju(vc, wc, pc, cc)
+    const F = putar(q, pegas(LEHER.geser, putar(qi, pc.map((v, i) => v - pb[i])), putar(qi, b.map((v, i) => v - a[i])))), u = toleh(qi, qc), m0 = pegas(LEHER.toleh, u, putar(qi, wc.map((v, i) => v - wb[i]))), s = silang(u, m0), s2 = silang(u, s), M = putar(q, m0.map((v, i) => v + s[i] / 2 + s2[i] / 12))
+    m.S = { c: cc, F: [0, 0, 0], M: [...M] }; m.P = { c: cb, F: [0, 0, 0], M: lawan(M) }; tambah(m.S, F, pc); tambah(m.P, lawan(F), pc); for (const s of [m.S, m.P]) for (const k of ['F', 'M']) { const p = silang(wb, s[k]); s[k] = s[k].map((v, i) => v + .375 * DT * p[i]) }          // arah gaya dimajukan sebesar keterlambatan tadi, supaya payload yang berputar di udara tidak makin cepat
+    if (tidur[0] || tidur[1]) m.gerak = Math.hypot(...(tidur[0] ? vc : vb)) > .04 || Math.hypot(...(tidur[0] ? wc : wb)) > .5
   }
   /** Gesekan clip terhadap dinding magnet di empat sudut clip: diam seperti pegas kaku sampai batas gesek x gaya tekan, lalu meluncur. Gesekan bawaan Rapier merayap 1-3 mm tiap drone berayun, jadi di pasangan ini dimatikan. */
   gesekClip(m, q, qi, o, S) {
-    const { t, q: mq } = m, C = [], k = 4000, c = 12
+    const { t, q: mq } = m, C = [], k = 1000, c = 1.5                                                                                 // clip hanya 16-19 g: pegas yang lebih kaku membuatnya bergetar di langkah 1 ms
     if (m.tekan > .05) for (const y of [-.0105, .0105]) for (const z of [m.clip[0] + .004, m.clip[1] - .004]) { const r = putar(mq, [0, y, z]), w = [t[0] + r[0], t[1] + r[1], t[2] + r[2]]; C.push([w, putar(qi, [w[0] - o[0], w[1] - o[1], w[2] - o[2]])]) }
     const kena = C.filter(([, b]) => b[0] < -.0277 + .0009 && b[0] > -.034).length, L = m.jangkar ??= []; if (!kena) { L.length = 0; return } const batas = this.cfg.magnet.gesek * m.tekan / kena
     C.forEach(([w, b], i) => {
@@ -130,7 +149,7 @@ export class Dunia {
       if (n > batas) { fy *= batas / n; fz *= batas / n; a.y = b[1] + fy / k; a.z = b[2] + fz / k } const h = putar(q, [0, fy, fz]); tambah(m.S, h, w); tambah(S, lawan(h), w)
     })
   }
-  /** Berapa meter bagian bawah payload lebih rendah dari roda. Di atas 0: drone naik sebelum payload mentok, jadi payload terseret di lantai saat mendarat lagi. */
+  /** Berapa meter bagian bawah payload lebih rendah dari roda. Di atas 0 payload terseret di lantai saat drone mendarat lagi. */
   seret(m) { const t = m.B.translation(), { o, q } = this.k; return DASAR - putar(balik(q), [t.x - o[0], t.y - o[1], t.z - o[2]])[2] - BENTUK[m.jenis].alas }
   bersentuhan(c, saring = () => true) { let kena = null; this.W.contactPairsWith(c, d => { if (!kena && saring(d)) this.W.contactPair(c, d, m => { if (m.numContacts() > 0) kena = d }) }); return kena }
   periksaSentuhan() {

@@ -81,9 +81,18 @@ export class Misi {
 const rata = a => a.reduce((s, v) => s + v, 0) / (a.length || 1), cm = v => `${Math.round(v * 100)} cm`, det = v => `${v.toFixed(1).replace('.', ',')} detik`
 /** Menaruh payload langsung menempel di bay, hanya untuk latihan drop. */
 export function isiBay(d, jenis, sisi, warna = 'hijau') {
-  const h = arah(d.k.q), [x, y] = d.k.o, c = Math.cos(h), n = Math.sin(h), a = -.0277, b = (sisi ? -1 : 1) * .0505, m = d.buatPayload({ jenis, warna, x: 0, y: 0, arah: 0 }); m.B.setTranslation({ x: x + c * a - n * b, y: y + n * a + c * b, z: .001 }, true); m.B.setRotation({ x: 0, y: 0, z: Math.sin(h / 2), w: Math.cos(h / 2) }, true); d.muat.push(m); return m
+  const h = arah(d.k.q), [x, y] = d.k.o, c = Math.cos(h), n = Math.sin(h), a = -.0277, b = (sisi ? -1 : 1) * .0505, m = d.buatPayload({ jenis, warna, x: 0, y: 0, arah: 0 }); for (const B of [m.B, m.C]) { B.setTranslation({ x: x + c * a - n * b, y: y + n * a + c * b, z: .001 }, true); B.setRotation({ x: 0, y: 0, z: Math.sin(h / 2), w: Math.cos(h / 2) }, true) } d.muat.push(m); return m
 }
 const baru = (d, u) => { u.catat = new Pencatat(d) }, cocok = (m, k) => m.jenis === 'beanbag' ? k.terima === m.warna : k.terima === 'saji' && (k.minta ?? m.jenis) === m.jenis
+/** Mengambil dua payload sejenis, satu di tiap sisi. Teksnya mengikuti keadaan drone: langkah yang paling mudah terlewat adalah mematikan motor sebelum memakai roda. */
+const ambil = (id, jenis, sebut, bidik) => ({
+  id, jenis, nama: `Mengambil dua ${sebut}`, arena: 'lapangan', petunjuk: `Mendarat di tengah zona payload, lalu matikan arm supaya roda tidak selip. ${bidik} Maju dengan roda sampai berbunyi klik dan drone tertahan. Ambil dua, satu di tiap sisi, lalu arm lagi dan naik ke 0,5 m.`,
+  mulai: baru, tiap(d, u, dt) {
+    u.catat.langkah(dt, () => { }); const n = [...u.catat.S.values()].filter(s => s.m.sisi !== null).length, [x, y, z] = d.k.o, Z = d.arena.pickup[0], arm = d.D.fc.arm, dekat = Math.hypot(x - Z.x, y - Z.y) < 1.5, tiba = d.dilantai && dekat; u.t2 = n === 2 && z > .5 ? (u.t2 ?? 0) + dt : 0
+    if (u.t2 > 2) return { selesai: true, nilai: Math.max(10, 100 - Math.max(0, u.t - 25) * .8), rincian: `Dua ${sebut} terangkat dalam ${det(u.t - 2)}` }
+    return { teks: `${n} dari 2 menempel, ${n === 2 ? `${arm ? '' : 'arm lagi dan '}naik ke 0,5 m` : !tiba ? 'mendarat di tengah zona payload' : arm ? 'matikan arm dulu' : 'dorong clip ke magnet dengan roda'}`, roda: n < 2 && tiba && !arm, maju: n / 2, tuju: n === 2 || dekat ? null : Z }
+  }
+})
 /** kejutan: petunjuk pengganti saat arenanya dirahasiakan. Latihan tanpa petunjuk itu tidak punya mode kejutan. */
 export const LATIHAN = [
   { id: 'melayang', nama: 'Melayang dan mendarat', arena: 'lapangan', petunjuk: 'Naik, lalu diam 15 detik di atas tengah lingkaran payload setinggi 0,6 sampai 1,2 m. Sesudah itu mendarat tepat di tengah.',
@@ -96,8 +105,9 @@ export const LATIHAN = [
       if (u.turun < 1) return { teks: 'Tahan', maju: 1 }
       const g = rata(u.J); return { selesai: true, nilai: Math.max(0, 100 - 60 * g - 80 * r - 15 * Math.max(0, -u.vz - .4)), rincian: `Rata-rata geser ${cm(g)}, mendarat ${cm(r)} dari tengah, laju turun ${(-u.vz).toFixed(1).replace('.', ',')} m/s` }
     } },
-  { id: 'ambil', nama: 'Mengambil dua payload', arena: 'lapangan', petunjuk: 'Mendarat di tengah lingkaran, matikan arm, lalu maju dengan roda sampai drone tertahan. Ambil dua, satu di tiap sisi, lalu naik ke 0,5 m.',
-    mulai: baru, tiap(d, u, dt) { u.catat.langkah(dt, () => { }); const n = [...u.catat.S.values()].filter(s => s.m.sisi !== null).length; if (n > (u.n ?? 0)) u.n = n; const naik = d.k.o[2] > .5; if (n === 2 && naik) u.t2 = (u.t2 ?? 0) + dt; else u.t2 = 0; if (u.t2 > 2) return { selesai: true, nilai: Math.max(10, 100 - Math.max(0, u.t - 25) * .8), rincian: `Dua payload terangkat dalam ${det(u.t - 2)}` }; return { teks: `${n} dari 2 payload menempel${n === 2 ? ', naik ke 0,5 m' : ''}`, maju: n / 2 } } },
+  ambil('ambil', 'beanbag', 'beanbag', 'Luruskan clip hitamnya dengan tengah bay.'),
+  ambil('ambil-kubus', 'kubus', 'kubus', 'Luruskan clip hitamnya dengan tengah bay, bukan kubusnya.'),
+  ambil('ambil-bola', 'bola', 'bola', 'Bola hampir selebar bay, jadi beri jarak yang sama di kiri dan kanannya.'),
   { id: 'drop', nama: 'Drop ke kotak 1,4 m dan 0,7 m', arena: 'lapangan', petunjuk: 'Bay sudah terisi. Jatuhkan beanbag di kiri ke kotak hijau besar dan bola di kanan ke meja kecil merah. Lakukan dua putaran; kembali ke launchpad untuk isi ulang.', kejutan: 'Isi bay dan letak kotak berganti. Isi bay disebut saat mulai, kotaknya cari sendiri: beanbag ke kotak besar yang sewarna, bola ke meja kecil merah, kubus ke meja kecil hijau. Dua putaran; kembali ke launchpad untuk isi ulang.',
     mulai(d, u) { u.putaran = 0; u.H = []; this.isiUlang(d, u) }, isiUlang(d, u) { d.susun([]); d.taruh(...d.arena.mulai); u.isi = (d.arena.rahasia ? [0, 1].map(() => [['beanbag', 'hijau'], ['beanbag', 'merah'], ['bola', 'putih'], ['kubus', 'putih']][Math.floor(d.r() * 4)]) : [['beanbag', 'hijau'], ['bola', 'putih']]).map(([j, w], s) => { const m = isiBay(d, j, s, w); return `${s ? 'kanan' : 'kiri'} ${NAMA[j](m).toLowerCase()}` }).join(', '); baru(d, u); u.jatuh = 0; u.kabar = null; u.putaran++ },          // isi bay tidak terlihat dari kamera FPV, jadi harus disebut
     tiap(d, u, dt) {
