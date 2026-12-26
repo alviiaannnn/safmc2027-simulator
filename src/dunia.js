@@ -21,12 +21,12 @@ export const BENTUK = {
   bola: { clip: [.051, .102], alas: .002, pantul: .3, bagian: [{ b: [[.074, 0, .0465], .0445], m: .68 }, { ...K(.048, .088, -.016, .016, .002, .006), m: .02 }] },                  // telapak kecil: bola yang terbungkus plastik tidak menggelinding sendiri
   kubus: { clip: [.03, .081], alas: .01, pantul: .1, bagian: [{ ...K(.026, .0865, -.0288, .0288, .01, .073), m: .65 }] }
 }
-// Tatakan bola: bulat 91 mm, dindingnya hanya memegang separuh belakang bola. Body3.stl lebarnya 94,4 mm dengan sisi lurus dan sudut di depan; di bay selebar 94,8 mm bentuk itu terjepit begitu drone miring sedikit, walau bolanya terlihat pas di antara batang
+// Tatakan bola: bentuk cetakan Tatakan_bola_91.stl, bulat 91 mm dengan bibir depan rendah. Tatakan lama (Body3.stl) lebarnya 94,4 mm dengan sisi lurus dan sudut di depan; di bay selebar 94,8 mm bentuk itu terjepit begitu drone miring sedikit, walau bolanya terlihat pas di antara batang
 const MANGKUK = [...Array(24)].map((_, i) => [.074 + .0455 * Math.cos(i * 15 * DER), .0455 * Math.sin(i * 15 * DER)])
 /** Tatakan (carrier) tertinggal di lantai: tidak bergeser, jadi drone tertahan begitu payload mentok ke dinding belakangnya. luar: yang membentur drone. dalam: yang menahan payload; dindingnya sengaja tebal ke luar supaya tidak tertembus. */
 const TATAKAN = {
   beanbag: { luar: K(.014, .118, -.0185, .0185, 0, .072), dalam: [K(.014, .124, -.0245, .0245, 0, .003), ...sepasang(.014, .124, .0165, .0245, 0, .072), K(.116, .124, -.0245, .0245, 0, .072)] },
-  bola: { luar: { p: [MANGKUK, .009, .046] }, dalam: [K(.029, .119, -.045, .045, 0, .002), ...[-67.5, -22.5, 22.5, 67.5].map(a => ({ k: [[.074 + .0492 * Math.cos(a * DER), .0492 * Math.sin(a * DER), .0235], [.004, .022, .0235], a * DER] }))] },
+  bola: { luar: { p: [MANGKUK, .009, .058] }, dalam: [K(.029, .119, -.045, .045, 0, .002), ...[-67.5, -22.5, 22.5, 67.5].map(a => ({ k: [[.074 + .0492 * Math.cos(a * DER), .0492 * Math.sin(a * DER), .0235], [.004, .022, .0235], a * DER] }))] },
   kubus: { luar: K(.025, .089, -.032, .032, 0, .02), dalam: [K(.025, .095, -.038, .038, 0, .01), ...sepasang(.025, .095, .03, .038, 0, .02), K(.087, .095, -.038, .038, 0, .02)] }
 }
 const kolider = ({ k, b, p }) => { const C = RAPIER.ColliderDesc; return k ? C.cuboid(...k[1]).setTranslation(...k[0]).setRotation(sumbuZ(k[2] ?? 0)) : b ? C.ball(b[1]).setTranslation(...b[0]) : C.convexHull(Float32Array.from(p[0].flatMap(([x, y]) => [x, y, p[1], x, y, p[2]]))) }

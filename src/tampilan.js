@@ -13,6 +13,16 @@ const kotak = (p, h, a = 0) => new THREE.BoxGeometry(2 * h[0], 2 * h[1], 2 * h[2
 const lam = (color, x) => new THREE.MeshLambertMaterial({ color, ...x }), kilap = (color, x) => new THREE.MeshPhongMaterial({ color, shininess: 40, specular: 0x444444, ...x }), terang = (rgb, x) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb), ...x })
 const biner = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), padat = (b, skala) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(biner(b.v, Int16Array)).map(v => v / skala), 3)); g.setIndex(new THREE.BufferAttribute(biner(b.i, Uint16Array), 1)); return g }
 const jala = (g, m, bayang = false) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = bayang; return o }
+/** Tatakan bola, bentuknya sama dengan cetakan Tatakan_bola_91.stl: bibir depan 11 mm, samping 34, belakang 58 dan puncaknya sedikit menutup bola. Tiga permukaan terpisah (luar, bibir, mangkuk) supaya pinggirnya tetap tajam. */
+const tatakanBola = (n = 60, R = .0452, zc = .047) => {
+  const P = [], F = [], halus = (a, p, q) => { const t = Math.min(1, Math.max(0, (a - p) / (q - p))); return t * t * (3 - 2 * t) }, baris = [0, 0, 1, 1, ...Array(9).fill(2)]
+  for (let i = 0; i < n; i++) {
+    const s = i * 2 * Math.PI / n, a = Math.min(i, n - i) * 360 / n, h = .058 - .024 * halus(a, 62, 71) - .023 * halus(a, 97, 128), r = .0474 - .0019 * halus(a, 66, 74), f = Math.acos((zc - h) / R), d = R * Math.sin(f), k = baris.length
+    for (const [q, z] of [[r, 0], [r, h], [r, h], [d, h], ...Array.from({ length: 9 }, (_, j) => [R * Math.sin(f * (1 - j / 8)), Math.max(.0035, zc - R * Math.cos(f * (1 - j / 8)))])]) P.push(.074 + q * Math.cos(s), q * Math.sin(s), z)
+    for (let j = 0, u = i * k, v = (i + 1) % n * k; j < k - 1; j++) if (baris[j] === baris[j + 1]) F.push(u + j, v + j, u + j + 1, v + j, v + j + 1, u + j + 1)
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(F); g.computeVertexNormals(); return g
+}
 
 export class Tampilan {
   constructor(kanvas, cfg) {
@@ -85,7 +95,7 @@ export class Tampilan {
     const g = new THREE.Group(), lonjong = (p, r) => new THREE.SphereGeometry(1, 22, 16).scale(...r).translate(...p), papan = (x0, x1, y0, y1, z0, z1) => kotak([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2]), dua = (...p) => [papan(...p), papan(p[0], p[1], -p[3], -p[2], p[4], p[5])], tambah = (G, bahan) => g.add(jala(G.length ? mergeGeometries(G) : G, bahan, true)), hijau = m.warna === 'hijau'; this.S.add(g)
     if (m.tatakan) {                                                                                                         // tertinggal di lantai
       if (m.jenis === 'beanbag') { tambah([papan(.014, .118, -.0185, .0185, 0, .003), ...dua(.014, .118, .0166, .0185, .003, .0715), papan(.116, .118, -.0166, .0166, .003, .0715)], kilap(hijau ? 0x0f7a45 : 0x7d1022)); tambah([...dua(.014, .118, .0164, .0187, .0715, .0727), ...dua(.0133, .0141, .0164, .0187, .003, .0727), papan(.1158, .1182, -.0164, .0164, .0715, .0727)], lam(0xe4e8e6)) }
-      else if (m.jenis === 'bola') { const mangkuk = (t, mulai) => new THREE.LatheGeometry([[.0455, 0], [.0455, t], ...[.046, .03, .02, .012, .006, .0025].filter(z => z <= t).map(z => [Math.sqrt(.045 ** 2 - (z - .0465) ** 2), z])].map(p => new THREE.Vector2(...p)), 18, mulai, Math.PI).rotateX(Math.PI / 2).translate(.074, 0, 0); tambah([mangkuk(.046, 0), mangkuk(.012, Math.PI)], kilap(m.id % 2 ? 0x2f78c8 : 0xe4e6e8, { side: 2, shininess: 15 })) }          // belakang tinggi, depan rendah
+      else if (m.jenis === 'bola') tambah(tatakanBola(), kilap(m.id % 2 ? 0x2f78c8 : 0xe4e6e8, { side: 2, shininess: 15 }))
       else tambah([papan(.025, .089, -.032, .032, 0, .01), ...dua(.025, .089, .03, .032, .01, .02), papan(.087, .089, -.03, .03, .01, .02)], lam(0xe9ebec))
       return g
     }

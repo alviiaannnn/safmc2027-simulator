@@ -128,7 +128,7 @@ Kerjakan berurutan. Yang pertama paling berpengaruh.
 
 Cara merekam log yang bagus: terbang 2 sampai 3 menit tanpa payload. Melayang diam 20 detik, gerakkan stik pendek dan cepat ke empat arah, lalu naikkan gas sebentar beberapa kali.
 
-**Tatakan bola.** Di simulator tatakannya bulat 91 mm dan hanya memegang separuh belakang bola. Tatakan tim yang sekarang (`Body3.stl`) lebarnya 94,4 mm dengan sisi lurus, sedangkan bay hanya 94,8 mm. Tatakan itu terjepit begitu drone miring sekitar 10 derajat, walau di kamera bolanya terlihat pas. Cetak ulang seperti di simulator, atau bola di drone asli lebih susah masuk daripada saat latihan.
+**Tatakan bola.** Tatakan di simulator sama bentuknya dengan cetakan baru `Tatakan_bola_91.stl` (di folder `Meknisme 2027` milik tim): bulat 91 mm, bibir depan 11 mm, samping 34 mm, belakang 58 mm. Tatakan lama (`Body3.stl`) lebarnya 94,4 mm dengan sisi lurus, sedangkan bay hanya 94,8 mm. Tatakan itu terjepit begitu drone miring sekitar 10 derajat, walau di kamera bolanya terlihat pas. Selama tatakan lama masih dipakai, bola di drone asli lebih susah masuk daripada saat latihan.
 
 Simulator tidak punya getaran rangka dan panas motor, jadi PID tinggi terlihat lebih aman daripada aslinya. Di drone asli naikkan sedikit demi sedikit, lalu raba motornya sesudah mendarat.
 
