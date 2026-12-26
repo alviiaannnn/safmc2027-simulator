@@ -1,0 +1,1 @@
+{"name":"simulator-safmc","private":true,"type":"module","scripts":{"buat":"node buat.mjs","uji":"node uji.mjs"},"dependencies":{"@dimforge/rapier3d-simd-compat":"0.19.3","esbuild":"0.28.2","three":"0.188.0"}}

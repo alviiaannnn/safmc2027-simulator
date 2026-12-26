@@ -1,0 +1,177 @@
+# Simulator pilot SAFMC 2027
+
+Latihan terbang, mengambil payload dengan roda, dan drop di labirin, memakai radio asli atau keyboard. Drone, baterai, magnet, dan aturan misinya dibuat semirip mungkin dengan drone tim.
+
+![Menu simulator: pilih latihan di kiri, lalu tekan Terbang](docs/layar.jpg)
+
+## Pasang di laptop
+
+Kurang dari satu menit. Butuh Chrome atau Edge; tidak ada program yang dipasang.
+
+1. **[Unduh SIMULATOR.html](https://github.com/alviiaannnn/safmc2027-simulator/releases/latest/download/SIMULATOR.html)** (3,6 MB).
+2. Buka folder Unduhan (Downloads), lalu klik dua kali `SIMULATOR.html`.
+3. Kalau yang terbuka bukan Chrome atau Edge: klik kanan berkasnya, pilih **Buka dengan**, lalu **Google Chrome**.
+4. Menu simulator muncul. Pilih latihan, lalu tekan **Terbang**. Tanpa radio pun bisa, lihat [tombol keyboard](#tanpa-radio).
+
+Sesudah terunduh, simulator jalan tanpa internet. Berkasnya boleh dipindah, disalin ke flashdisk, atau dikirim lewat WhatsApp.
+
+- **Memperbarui:** unduh lagi lewat link yang sama. Setelan radio, angka drone, dan nilai tidak hilang selama laptop dan browsernya sama.
+- **Lewat Code → Download ZIP:** bisa juga. Ekstrak dulu, lalu klik dua kali `SIMULATOR.html` di dalamnya.
+- **Tanpa mengunduh:** buka <https://claude.ai/artifact/B2ppG5xLd2d5tzwq1GNbD4>. Isinya sama. Di sana browser bisa melarang radio; kalau begitu pakai keyboard, atau unduh berkasnya. Log dari link tersimpan sebagai `.txt`, dan halaman Log bisa membacanya.
+- **Laptop yang cukup:** Core i3 generasi 11 tanpa kartu grafis tambahan sudah 60 gambar per detik. Baru dicoba di Windows 11.
+
+## Sambungkan radio
+
+1. **Cabut baterai drone asli.** Radio tetap memancar saat dipakai di simulator, jadi saklar arm juga sampai ke drone.
+2. Sambungkan RadioMaster Pocket ke laptop dengan kabel USB, lalu pilih **USB Joystick** di layar radio. Tidak perlu driver.
+3. Buka simulator, lalu gerakkan satu stik supaya radio terbaca.
+4. Buka halaman **Radio**. Gerakkan tiap stik dan saklar, dan cocokkan dengan batangnya.
+5. Kembali ke halaman Terbang, tekan **Terbang**, turunkan gas, lalu nyalakan saklar arm.
+
+Urutan kanalnya sudah mengikuti dump Betaflight tim:
+
+| Kanal | Fungsi |
+|---|---|
+| CH1 sampai CH4 | roll, pitch, gas, yaw |
+| CH5 | arm |
+| CH6, CH7 | roda maju mundur (servo 1), roda belok (servo 2) |
+| CH8, CH9 | magnet kiri, magnet kanan |
+
+- Urutannya salah: tekan **Kenali stik satu per satu**, lalu ikuti sembilan langkahnya.
+- Arahnya terbalik, atau magnet lepas saat saklar di posisi menahan: centang **Balik**.
+- Servo 1 ternyata roda kiri dan servo 2 roda kanan: ganti **Isi servo roda** di halaman Drone.
+
+Supaya radio tidak memancar sama sekali, gandakan model drone di radio, beri nama SIM, lalu matikan **Internal RF** dan **External RF** di salinan itu.
+
+## Tanpa radio
+
+| Tombol | Fungsi |
+|---|---|
+| Spasi | arm, tekan lagi untuk mati |
+| W S | naik, turun |
+| A D | putar kiri, kanan |
+| Panah | maju, mundur, geser |
+| I K J L | roda maju, mundur, belok |
+| Q E | lepas atau tahan magnet kiri, kanan |
+| C | ganti kamera: FPV, luar, atas. Di mode Kejutan hanya FPV |
+| R | ulang dari awal |
+| B | ganti baterai di pantry |
+| Esc | jeda, dan simpan log penerbangan |
+
+Tiap tombol sama dengan stik yang didorong penuh. Panah memiringkan drone 30°, A dan D memutar 350° tiap detik.
+
+- Panah ditahan 1 detik: drone melaju 3,7 m/s, lalu berhenti sekitar 2,4 m sesudah tombol dilepas.
+- Panah diketuk: drone bergeser sekitar 3 cm.
+- Di labirin, tekan sebentar lalu lepas.
+
+Keyboard dibantu autopilot: saat tombol dilepas drone mengerem sendiri, dan W berhenti menaikkan drone sebelum setinggi dinding. Dengan radio, bantuan itu tidak ada. Jadi keyboard cocok untuk mengenal misi, bukan untuk melatih stik.
+
+## Yang bisa dilatih
+
+- **Latihan bebas** di semua arena.
+- **Misi 15 menit** dengan wasit dan poin menurut buku aturan 2027.
+- **Enam latihan pendek** dengan nilai 0 sampai 100: melayang dan mendarat, mengambil dua payload, drop ke kotak 1,4 m dan 0,7 m, drop satu sisi, rute labirin, pulang dengan baterai hampir habis.
+
+Arena: buku aturan 2027, acak, arena 1 dan 2 dari rekaman 2026, atau denah baru dari `peta-labirin/peta.py` lewat "pilih berkas denah JSON".
+
+Untuk merasakan drone yang melemah, geser **Baterai saat mulai** ke 5 sampai 10%.
+
+### Pesanan meja: diberi tahu atau dilihat dulu
+
+Di bawah **Misi 15 menit** ada dua pilihan. Pesanannya diacak lagi setiap kali terbang.
+
+- **Diberi tahu di awal.** Sebelum terbang muncul daftar yang harus diambil dan mejanya. Jam baru berjalan sesudah **Mulai** ditekan. Di lomba juga begitu: pesanan diumumkan di awal tiap ronde (buku aturan halaman 12).
+- **Lihat dulu di ujung labirin.** Pilot harus terbang ke meja saji dan membacanya lewat kamera, dari jarak 4 m atau lebih dekat. Sebelum terbaca, di layar tertulis "?" dan kamera lain terkunci.
+
+Warna meja saji: **merah dengan lingkaran untuk bola, hijau dengan kotak untuk kubus.** Warna itu tidak sama artinya dengan warna beanbag: beanbag hijau membuka satu **bola**, beanbag merah membuka satu **kubus**. Untuk menukar warna meja, ubah satu baris `WARNA_ISI` di `src/arena.js`.
+
+### Tinggi terbang
+
+Drone tidak boleh lebih tinggi dari dinding (1,9 m), di mana pun di arena.
+
+- Kurang dari 15 cm lagi: layar memperingatkan.
+- Melewatinya saat misi: tercatat sebagai pelanggaran.
+- Melewatinya saat latihan pendek: nilai dikurangi 10 tiap kali.
+
+### Mengambil payload
+
+1. Mendarat di zona payload, lalu matikan arm.
+2. Jalan maju dengan roda ke clip payload. Payload tertarik ke magnet. Teruskan sampai mentok: drone tertahan dan tidak bisa maju lagi.
+3. Nyalakan arm lagi dan naik, atau mundur dulu. Payload ikut, tatakannya tertinggal di lantai.
+
+**Jangan naik begitu payload menempel; dorong dulu sampai mentok.** Payload yang belum mentok duduk miring, sampai 1 cm lebih rendah. Sesudah mendarat lagi ia terseret di lantai: drone jadi lambat, dan payload kedua susah diambil. Simulator memberi tahu kalau ini terjadi.
+
+Kalau tetap arm saat menggelinding, FC ikut memutar motor untuk meluruskan drone. Satu roda lalu kehilangan tapak dan drone susah dibelokkan.
+
+Lepaskan stik roda begitu drone tertahan. Kalau roda terus didorong, drone berputar sampai sekitar 15 derajat ke sisi payload itu.
+
+### Kejutan: labirin dan drop yang tidak diberitahukan
+
+Centang **Kejutan** di halaman Terbang. Berlaku untuk latihan bebas, misi, rute labirin, dan drop ke kotak.
+
+- Setiap kali **Terbang** ditekan, bentuk labirin, letak kotak drop dan meja, serta pesanan tiap meja diacak lagi.
+- Pilot tidak diberi tahu. Di menu tidak ada petanya, dan saat terbang hanya ada kamera FPV.
+- Selama pilihan pesanan meja belum pernah disentuh, mode ini memakai **Lihat dulu di ujung labirin**.
+- Di latihan drop, isi bay disebut saat mulai karena tidak terlihat dari kamera. Kotak yang cocok dicari sendiri.
+- Sesudah selesai, petanya terbuka bersama jalur yang baru diterbangi. Untuk berhenti lebih awal, tekan Esc, lalu **Selesai, buka peta**. Labirin yang sama bisa diulang.
+- Nilainya dicatat terpisah dari latihan biasa.
+
+## Menyamakan dengan drone asli
+
+Kerjakan berurutan. Yang pertama paling berpengaruh.
+
+1. **Timbang.** Isi berat siap terbang, baterai, dan tiap payload di halaman **Drone**. Payload ditimbang bersama clip dan plastiknya, tanpa tatakan, karena tatakan tidak ikut terbang. Angka bertanda "perkiraan" belum pernah diukur.
+2. **Unggah log Blackbox** di halaman **Log**. Simulator membaca berkas `.BBL`, memutar ulang gerakan stiknya, dan menggambar drone asli di atas simulator. Dari log itu ia mengukur berat, kelembaman, hambatan baterai, dan goyangan. Tekan **Pakai angka dari log** kalau hasilnya masuk akal. Kalau berat sudah ditimbang, centang kotaknya dulu supaya yang diukur gaya dorong motornya.
+3. **Setel PID** di halaman **PID**. Ubah angkanya, lihat grafiknya, tekan **Pakai di simulator**, lalu terbang. **Buat perintah untuk FC** menulis baris yang ditempel di tab CLI Betaflight. Sebaliknya, `dump`, `diff all`, atau beberapa baris `set` dari FC bisa ditempel lalu dibaca.
+
+Cara merekam log yang bagus: terbang 2 sampai 3 menit tanpa payload. Melayang diam 20 detik, gerakkan stik pendek dan cepat ke empat arah, lalu naikkan gas sebentar beberapa kali.
+
+**Tatakan bola.** Di simulator tatakannya bulat 91 mm dan hanya memegang separuh belakang bola. Tatakan tim yang sekarang (`Body3.stl`) lebarnya 94,4 mm dengan sisi lurus, sedangkan bay hanya 94,8 mm. Tatakan itu terjepit begitu drone miring sekitar 10 derajat, walau di kamera bolanya terlihat pas. Cetak ulang seperti di simulator, atau bola di drone asli lebih susah masuk daripada saat latihan.
+
+Simulator tidak punya getaran rangka dan panas motor, jadi PID tinggi terlihat lebih aman daripada aslinya. Di drone asli naikkan sedikit demi sedikit, lalu raba motornya sesudah mendarat.
+
+## Membawa setelan ke laptop lain
+
+Setelan radio, angka drone, dan catatan nilai tersimpan di laptop masing-masing. Untuk membawa angka drone, tekan **Simpan ke berkas** di halaman Drone, lalu **Buka berkas** di laptop tujuan.
+
+## Kalau ada masalah
+
+| Gejala | Yang dicoba |
+|---|---|
+| Yang terbuka hanya tulisan kode | Berkasnya terbuka di Notepad. Klik kanan, **Buka dengan**, lalu Chrome atau Edge |
+| "Simulator tidak bisa mulai" | Perbarui Chrome atau Edge, dan nyalakan akselerasi grafis di setelan browser |
+| Radio belum terbaca | Gerakkan stik sesudah halaman terbuka. Ganti kabel; kabel yang hanya untuk mengisi daya tidak bisa. Pilih lagi USB Joystick di radio |
+| Radio dilarang di halaman dari link | Buka `SIMULATOR.html` langsung dari laptop |
+| Tidak bisa arm | Alasannya tertulis di layar. Biasanya gas belum di bawah, atau saklar arm sudah menyala sejak awal |
+| Gambar patah-patah | Halaman Layar, mutu Rendah. Sambungkan pengisi daya laptop dan tutup program lain |
+| Log tidak bisa dipakai | Ambil dengan Save Flash to File di tab Blackbox Betaflight, bukan dari tab CLI |
+
+## Untuk yang mengembangkan
+
+| Berkas | Isinya |
+|---|---|
+| `drone.json` | semua angka drone, dengan asal tiap angka |
+| `src/` | kode; `terbang.js` = motor, baterai, Betaflight; `dunia.js` = roda, magnet, payload |
+| `buat.mjs` | membuat `SIMULATOR.html` |
+| `uji.mjs` | semua pemeriksaan otomatis, sekitar 3 menit; butuh Windows dan Chrome |
+| `alat/` | pembuat tabel magnet dan bentuk CAD; hasilnya sudah ada di `src/`. `magnet.py` membutuhkan [safmc2027-pickup](https://github.com/alviiaannnn/safmc2027-pickup) di folder sebelah bernama `semi-otonom-drone` |
+
+Butuh [Node](https://nodejs.org) 22. Sekali saja: `npm install`. Sesudah mengubah sesuatu:
+
+```powershell
+node buat.mjs
+```
+
+```powershell
+node uji.mjs
+```
+
+Satu bagian saja: `node uji.mjs dunia` (nama lainnya ada di `uji.mjs`).
+
+Tombol unduh di atas mengambil berkas dari rilis terakhir, jadi sesudah `git push` buat rilis baru:
+
+```powershell
+gh release create v1.1 SIMULATOR.html --title "v1.1" --notes "Isi perubahannya"
+```
+
+Pustaka di dalamnya: three.js (MIT) dan Rapier (Apache-2.0). Teks lisensinya di [LISENSI-PUSTAKA.txt](LISENSI-PUSTAKA.txt).

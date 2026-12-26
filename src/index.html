@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulator pilot SAFMC 2027</title>
+<meta name="claude:search" content="Simulator latihan terbang drone untuk pilot SAFMC 2027, berjalan di browser laptop. Pilot terbang dari kamera FPV memakai keyboard atau radio lewat USB: melewati labirin, mengambil payload dengan magnet, mengantarnya ke meja, dan berlatih saat baterai hampir habis. Gambarnya 3D penuh layar dengan menu di kiri. Nama lain: simulator FPV, drone simulator, latihan pilot.">
+<style>
+:root{--panel:#edece7;--tinta:#151515;--redup:#5f5d57;--garis:#c8c5bb;--isi:#fbfaf7;--kuning:#f0c419;--hijau:#0d8a41;--merah:#bd1e2c;--lebar:436px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0a0a0b;color:var(--tinta);font:15px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+#layar{position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain}
+body.menu #layar{left:var(--lebar);width:calc(100vw - var(--lebar));object-fit:cover}
+body.terbang{cursor:none}
+
+#menu{position:fixed;inset:0 auto 0 0;width:var(--lebar);background:var(--panel);display:none;flex-direction:column;border-right:7px solid var(--tinta)}
+body.menu #menu{display:flex}
+body.menu.luas #menu{width:min(1120px,100vw)}
+header{padding:18px 22px 0}
+h1{font-size:27px;line-height:1.05;font-weight:700;letter-spacing:-.01em;font-stretch:85%}
+nav{display:flex;margin-top:14px;border-bottom:2px solid var(--tinta)}
+nav button{flex:1;max-width:120px;border:0;background:none;padding:8px 2px 7px;cursor:pointer;color:var(--redup)}
+nav button:hover{color:var(--tinta)}
+nav button[aria-current=page]{background:var(--tinta);color:var(--panel)}
+main{flex:1;overflow:auto;padding:18px 22px 26px;scrollbar-width:thin}
+section>*+*{margin-top:16px}
+h2{font-size:18px;font-weight:700;line-height:1.2}
+h3{font-size:15px;font-weight:700}
+p{max-width:66ch}
+.kecil{font-size:13px;color:var(--redup);line-height:1.4}
+.baris{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.baris>.isi{flex:1;min-width:0}
+footer{padding:12px 22px 16px;border-top:2px solid var(--tinta)}
+
+.tombol{border:2px solid var(--tinta);background:none;padding:7px 14px;cursor:pointer;font-weight:600}
+.tombol:hover{background:var(--isi)}
+.tombol:disabled{opacity:.4;cursor:default;background:none}
+.utama{background:var(--tinta);color:var(--kuning)}
+.utama:hover{background:#000;color:#ffd94a}
+.utama:disabled{color:var(--tinta)}
+#terbang{width:100%;font-size:21px;padding:12px;font-weight:700}
+:focus-visible{outline:3px solid #1c6fd6;outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--tinta);display:block}
+input[type=number],input[type=text],select,textarea{background:var(--isi);border:1px solid #98958a;padding:6px 8px;width:100%}
+textarea{font:12px/1.45 Consolas,monospace;resize:vertical}
+input[type=checkbox],input[type=radio]{accent-color:var(--tinta);width:16px;height:16px;flex:none}
+.pilih{display:flex;gap:10px;align-items:flex-start;padding:5px 10px 5px 0;cursor:pointer;border-top:1px solid var(--garis)}
+.pilih input{margin-top:3px}
+.pilih b{font-weight:600}
+.pilih .nilai{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--redup)}
+#pilihPesanan{padding-left:28px;background:var(--isi);box-shadow:inset 5px 0 0 var(--kuning)}
+#pilihPesanan .pilih:has(:checked){box-shadow:none;padding-left:0}
+.pilih:has(:checked){box-shadow:inset 5px 0 0 var(--kuning);padding-left:14px;background:var(--isi)}
+.kabar{padding:9px 12px;background:var(--isi);border-left:7px solid var(--redup)}
+.kabar.baik{border-color:var(--hijau)}.kabar.buruk{border-color:var(--merah)}.kabar.awas{border-color:var(--kuning)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:5px 8px 5px 0;border-top:1px solid var(--garis);vertical-align:middle}
+th{font-weight:600;font-size:13px;color:var(--redup);border-top:0}
+td input[type=number]{width:86px;padding:4px 6px}
+td.angka{white-space:nowrap;width:1%}
+.batang{position:relative;height:12px;background:#d8d5cb;min-width:90px}
+.batang i{position:absolute;top:0;bottom:0;background:var(--tinta)}
+.batang::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--redup)}
+.gugus{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:22px 30px;align-items:start}
+.gugus>*+*{margin-top:0}
+.gugus>div>*+*{margin-top:10px}
+canvas.grafik{width:100%;display:block;background:var(--isi)}
+.kunci{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:13px}
+.kunci span::before{content:"";display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle;background:var(--w)}
+.label{font-size:12px;padding:1px 6px;border:1px solid currentColor;color:var(--redup);white-space:nowrap}
+.label.terukur{color:var(--hijau)}
+
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;font-size:17px;text-shadow:0 0 3px #000,0 1px 2px #000;font-variant-numeric:tabular-nums;display:none}
+body.terbang #hud{display:block}
+#hud>div{position:absolute}
+#atasKiri{left:22px;top:16px;max-width:430px}
+#atasKiri .besar{font-size:30px;line-height:1.1;font-weight:700}
+#atasKanan{right:22px;top:16px;text-align:right;font-size:14px;max-width:330px}
+#tengah{left:50%;top:13%;transform:translateX(-50%);text-align:center;font-size:19px;max-width:min(700px,80vw)}
+#tengah p{max-width:none;background:rgba(0,0,0,.55);padding:6px 14px;margin-top:6px;width:fit-content;margin-inline:auto}
+#tengah .langgar{background:rgba(180,20,35,.88)}#tengah .poin{background:rgba(8,120,52,.88)}#tengah .meleset{background:rgba(150,105,0,.88)}
+#bawahKiri{left:22px;bottom:16px}
+#bawahKiri .besar{font-size:26px;font-weight:700;line-height:1.1}
+#bawahKiri .awas{color:#ffd23c}#bawahKiri .buruk{color:#ff5a5f}
+#bawahKanan{right:22px;bottom:16px}
+.meja{display:grid;grid-template-columns:repeat(6,auto);justify-content:start;gap:4px;margin-top:8px;font-size:12px}
+.meja>span{background:#1d1d1f;color:#fff;padding:2px 3px 3px;text-align:center;line-height:1.4;text-shadow:none}
+.meja .penuh{opacity:.55}
+.meja i{display:block;margin-top:2px}
+i.merah,i.hijau,.meja i{font-style:normal;padding:0 5px;background:#3a3a3d;color:#fff;white-space:nowrap}
+i.merah,.meja i.merah{background:#b3192a}i.hijau,.meja i.hijau{background:#0b7a39}
+#kotak .meja{grid-template-columns:repeat(6,1fr);font-size:14px}
+#maju{height:5px;background:rgba(255,255,255,.25);margin-top:8px;width:240px}#maju i{display:block;height:100%;background:var(--kuning)}
+
+#kotak{position:fixed;inset:0;display:none;place-items:center;background:rgba(8,8,9,.62)}
+#kotak.buka{display:grid;cursor:default}
+#kotak>div{background:var(--panel);width:min(520px,92vw);max-height:92vh;overflow:auto;padding:24px 26px;border-top:9px solid var(--kuning)}
+#kotak>div>*+*{margin-top:14px}
+#kotak svg{display:block;width:100%;height:min(56vh,480px);background:var(--isi)}
+#kotak>div:has(.dua svg){width:min(980px,94vw)}
+.dua{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:18px 30px}
+.dua>div>*+*{margin-top:12px}
+#kotak .angka{font-size:56px;font-weight:700;line-height:1}
+kbd{font:inherit;font-size:13px;border:1px solid var(--redup);padding:0 5px;background:var(--isi);white-space:nowrap}
+dl.tuts{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14px;margin:0}
+dl.tuts dd{margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="menu">
+<canvas id="layar"></canvas>
+
+<div id="hud" aria-live="off">
+  <div id="atasKiri"></div><div id="tengah"></div><div id="atasKanan"></div><div id="bawahKiri"></div>
+  <div id="bawahKanan"><canvas id="stik" width="300" height="130" style="width:210px"></canvas></div>
+</div>
+
+<div id="menu">
+  <header><h1>Simulator pilot SAFMC 2027</h1>
+    <nav aria-label="Halaman"><button data-hal="terbang">Terbang</button><button data-hal="radio">Radio</button><button data-hal="drone">Drone</button><button data-hal="pid">PID</button><button data-hal="log">Log</button><button data-hal="layar">Layar</button></nav></header>
+  <main>
+    <section data-isi="terbang">
+      <div id="statusRadio" class="kabar"></div>
+      <div><h2>Latihan</h2><div id="daftarMode" role="radiogroup" aria-label="Latihan" style="margin-top:8px"></div></div>
+      <div id="pilihArena"><h2>Arena</h2>
+        <label class="pilih" id="barisKejutan" style="margin-top:8px"><input type="checkbox" data-atur="kejutan"><span><b>Kejutan</b><br><span class="kecil">Labirin, kotak drop, dan meja saji berpindah setiap kali terbang, dan pilot tidak diberi tahu. Carilah lewat kamera. Petanya terbuka sesudah selesai.</span></span></label>
+        <div id="arenaBiasa"><div class="baris" style="margin-top:8px"><select id="arena" class="isi" aria-label="Arena"></select><button class="tombol" id="acakLagi">Acak lagi</button><button class="tombol" id="lihatAtas" aria-pressed="false">Lihat peta</button></div>
+        <p class="kecil" style="margin-top:6px">Arena baru dari rekaman bisa dibuka di sini: <label style="text-decoration:underline;cursor:pointer">pilih berkas denah JSON<input type="file" id="bukaDenah" accept=".json" hidden></label></p></div></div>
+      <div><div class="baris"><h2 class="isi">Baterai saat mulai</h2><output id="isiAngka"></output></div><input type="range" id="isi" min="2" max="100" step="1" aria-label="Baterai saat mulai"><p class="kecil" id="isiArti"></p></div>
+      <label class="baris"><input type="checkbox" data-atur="kebal"> Baling-baling tidak bisa patah</label>
+    </section>
+
+    <section data-isi="radio">
+      <div id="radioKabar" class="kabar"></div>
+      <div class="baris"><button class="tombol utama" id="kenali">Kenali stik satu per satu</button><button class="tombol" id="radioBawaan">Pakai urutan bawaan</button></div>
+      <p id="kenaliTeks" class="kabar awas" hidden></p>
+      <table id="tabelRadio"><thead><tr><th>Fungsi</th><th>Sumber</th><th>Nilai</th><th>Balik</th></tr></thead><tbody></tbody></table>
+      <p class="kecil">Urutan bawaan mengikuti dump Betaflight: CH1 sampai CH4 stik, CH5 arm, CH6 dan CH7 roda, CH8 dan CH9 magnet. Kalau magnet lepas saat saklar di posisi menahan, centang Balik.</p>
+      <h2>Tanpa radio</h2><p class="kecil">Tiap tombol sama dengan stik yang didorong penuh. Saat dilepas, drone mengerem dan diam di tempat. Dengan keyboard, drone berhenti naik sebelum setinggi dinding.</p><dl class="tuts" id="tuts"></dl>
+    </section>
+
+    <section data-isi="drone">
+      <p>Angka bertanda perkiraan belum diukur. Timbang atau ukur aslinya, lalu isi di sini. Halaman Log bisa mengisi sebagian dari rekaman Blackbox.</p>
+      <table id="tabelDrone"><tbody></tbody></table>
+      <div class="baris"><button class="tombol" id="droneSimpan">Simpan ke berkas</button><label class="tombol">Buka berkas<input type="file" id="droneBuka" accept=".json" hidden></label><button class="tombol" id="droneBawaan">Kembali ke angka bawaan</button></div>
+    </section>
+
+    <section data-isi="pid" id="halPid"></section>
+    <section data-isi="log" id="halLog"></section>
+
+    <section data-isi="layar">
+      <div><h2>Gambar</h2><select id="mutu" style="margin-top:8px" aria-label="Mutu gambar"><option value="otomatis">Otomatis</option><option value="tinggi">Tinggi, 1600 x 900</option><option value="sedang">Sedang, 1280 x 720</option><option value="rendah">Rendah, 960 x 540 tanpa bayangan</option></select><p class="kecil" id="cekLaptop" style="margin-top:6px"></p></div>
+      <div><div class="baris"><h2 class="isi">Tambahan tundaan video</h2><output id="tundaAngka"></output></div><input type="range" id="tunda" min="0" max="120" step="5" aria-label="Tambahan tundaan video"><p class="kecil">Laptop dan USB sendiri sudah menunda sekitar 40 sampai 50 ms, kira-kira sama dengan Polar Vista. Naikkan hanya kalau aslinya terasa lebih telat.</p></div>
+      <div><div class="baris"><h2 class="isi">Suara</h2><output id="suaraAngka"></output></div><input type="range" id="suara" min="0" max="100" step="5" aria-label="Suara"></div>
+      <div><h2>Di atas gambar</h2><label class="baris" style="margin-top:8px"><input type="checkbox" data-atur="osd"> Tegangan dan arus baterai</label><p class="kecil">Di goggles kalian angka ini tidak ada. Matikan untuk berlatih mengenali baterai lemah dari rasa dan bunyinya.</p><label class="baris" style="margin-top:8px"><input type="checkbox" data-atur="stik"> Letak stik</label><label class="baris" style="margin-top:8px"><input type="checkbox" data-atur="buzzer"> Bunyi buzzer saat baterai lemah</label></div>
+      <div><h2>Catatan latihan</h2><p class="kecil" id="catatanTeks" style="margin-top:4px"></p><div class="baris" style="margin-top:8px"><button class="tombol" id="catatanSimpan">Simpan ke berkas</button><button class="tombol" id="catatanHapus">Hapus catatan</button></div></div>
+    </section>
+  </main>
+  <footer><button class="tombol utama" id="terbang">Terbang</button></footer>
+</div>
+
+<div id="kotak" role="dialog" aria-modal="true"><div id="kotakIsi"></div></div>
+<!--SKRIP-->
+</body>
+</html>
