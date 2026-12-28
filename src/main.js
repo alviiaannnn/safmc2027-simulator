@@ -9,6 +9,7 @@ import { Misi, Latihan, Pencatat, LATIHAN, LAMA, PERJALANAN, jam, undi, lebihTin
 import { Pembantu, arah, miring, jepit, putar } from './terbang.js'
 import { Perekam } from './betaflight.js'
 import { pasangBengkel } from './bengkel.js'
+import { Pemetaan, Sambungan } from './sambungan.js'
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], koma = (v, n = 1) => v.toFixed(n).replace('.', ','), aman = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 /** Simpan berkas. Di halaman yang dihosting di claude.ai, unduhan biasa diblokir: berkas dititipkan ke claude.ai, yang tidak menerima akhiran .bbl. */
 export const unduh = async (nama, isi, jenis = 'application/json') => {
@@ -23,6 +24,7 @@ const simpan = () => { try { localStorage.setItem('safmc-simulator', JSON.string
 const gabung = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] ? gabung(a[k], b[k]) : b[k]; return a }
 /** Bagian a yang berbeda dari b. Setelan drone disimpan begini, supaya angka bawaan yang baru tidak tertutup salinan lama. */
 const beda = (a, b) => Object.fromEntries(Object.entries(a).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(b?.[k])).map(([k, v]) => [k, v && typeof v === 'object' && !Array.isArray(v) ? beda(v, b?.[k]) : v]))
+if (window.PICKUP) { const { lensa, tunduk, tinggi } = window.PICKUP; Object.assign(DRONE.kamera, { lensa, tunduk }); DRONE.kamera.posisi[2] = tinggi + DASAR }          // disambung ke program pickup: kameranya disamakan dengan config.json di sana
 let cfg = gabung(structuredClone(DRONE), atur.drone)
 
 // ---------------------------------------------------------------- radio
@@ -44,7 +46,7 @@ function stikKeyboard(dt) {
     if (dilantai && naik <= 0) { kb.terbang = false; Object.assign(kb.bantu, { i: -.12, ig: [0, 0], z: null, jempol: null }) } else if (naik > 0) kb.terbang = true
     if (kb.terbang) kb.bantu.tombol(dt, k, { maju: ada('ArrowUp') - ada('ArrowDown'), kiri: ada('ArrowLeft') - ada('ArrowRight'), naik, putar: ada('KeyA') - ada('KeyD'), sisa: TINGGI - .1 - PUNCAK - k.o[2], dasar: k.o[2] + DASAR }).forEach((v, i) => ch[i] = v)
   }
-  if (kb.arm && dilantai && !kb.terbang && ada('KeyI', 'KeyK', 'KeyJ', 'KeyL')) { kb.arm = false; kini.pesan.unshift({ w: performance.now(), jenis: 'info', teks: 'Motor dimatikan supaya roda tidak selip' }) }          // pilot aslinya juga mematikan motor sebelum menggelinding
+  if (kb.arm && dilantai && !kb.terbang && (ada('KeyI', 'KeyK', 'KeyJ', 'KeyL') || sambung?.aktif)) { kb.arm = false; kini.pesan.unshift({ w: performance.now(), jenis: 'info', teks: 'Motor dimatikan supaya roda tidak selip' }) }          // pilot aslinya juga mematikan motor sebelum menggelinding
   return isiKanal(ch, { arm: kb.arm ? 1 : -1, maju: ada('KeyI') - ada('KeyK'), belok: ada('KeyL') - ada('KeyJ'), kiri: kb.kiri ? 1 : -1, kanan: kb.kanan ? 1 : -1 })
 }
 function isiKanal(ch, v) { let { maju, belok } = v; if (!cfg.roda.campur) [maju, belok] = [jepit(maju + belok, -1, 1), jepit(maju - belok, -1, 1)]; const s = cfg.fc.servo; ch[cfg.fc.arm[0] - 1] = pulsa(v.arm); ch[s[0][3] - 1] = pulsa(maju); ch[s[1][3] - 1] = pulsa(belok); ch[s[2][3] - 1] = pulsa(v.kiri); ch[s[3][3] - 1] = pulsa(v.kanan); return ch }
@@ -52,7 +54,8 @@ function stikRadio(g) { const p = peta(g), ch = Array(16).fill(1500); FUNGSI.for
 
 // ---------------------------------------------------------------- memulai penerbangan
 let dunia, tampil, wasit, kini = { terbang: false, jeda: false, kamera: 'fpv', selesai: false, lalu: 0, sisa: 0, hud: 0, lambat: 0 }, ch = Array(16).fill(1500), rekam = null, rekamLalu = null
-const suara = new Suara()
+const suara = new Suara(), sambung = window.PICKUP ? new Sambungan(() => dunia, (jenis, teks) => kini.pesan.unshift({ w: performance.now(), jenis, teks })) : null
+const siar = sambung ?? (window.PETA ? new Pemetaan() : null); if (sambung) UMUM.unshift(['1 … 9', 'ambil payload di kotak nomor itu'], ['Enter', 'ambil yang disarankan'], ['X', 'batalkan pickup. Tombol roda juga membatalkannya'])
 // Kejutan: labirin dan drop baru setiap terbang, dan tidak ada yang membocorkannya sebelum penerbangan selesai. Di menu yang terlihat hanya lapangan latihan.
 const bisaKejutan = m => { const L = LATIHAN.find(l => l.id === m); return !L || !!L.kejutan }, kunci = m => atur.kejutan && bisaKejutan(m) ? m + '-kejutan' : m, rahasia = () => kunci(atur.mode) !== atur.mode
 /** ulangi: nomor labirin kejutan yang sudah dibuka petanya, untuk diterbangi lagi. */
@@ -61,7 +64,7 @@ const buatArena = () => { const m = atur.mode, L = LATIHAN.find(l => l.id === m)
 /** Pesanan meja: 'awal' = diberi tahu sebelum terbang, 'lihat' = dibaca sendiri dari warna meja. Sebelum dipilih, mengikuti mode kejutan. */
 const pesanan = () => atur.pesanan ?? (rahasia() ? 'lihat' : 'awal')
 function siapkan(terbang = false, ulangi) {
-  dunia?.tutup(); const L = LATIHAN.find(l => l.id === atur.mode); dunia = new Dunia(cfg, !rahasia() ? buatArena() : terbang ? buatKejutan(ulangi) : lapangan(), { benih: 1 + Math.floor(Math.random() * 1e6), isi: L?.isi ?? atur.isi / 100, kebal: atur.kebal })
+  sambung?.batal(); dunia?.tutup(); const L = LATIHAN.find(l => l.id === atur.mode); dunia = new Dunia(cfg, !rahasia() ? buatArena() : terbang ? buatKejutan(ulangi) : lapangan(), { benih: 1 + Math.floor(Math.random() * 1e6), isi: L?.isi ?? atur.isi / 100, kebal: atur.kebal })
   const undian = Math.floor(Math.random() * 1e6), misi = terbang && atur.mode === 'misi'; if (terbang && !misi && !dunia.arena.drop.some(k => k.minta)) undi(dunia.arena, undian)          // di menu mejanya polos: pesanannya memang belum diundi
   wasit = L ? new Latihan(dunia, L.id) : misi ? new Misi(dunia, { benih: undian, umumkan: pesanan() === 'awal' }) : null; tampil.bangun(dunia); tampil.halus = null; kini.selesai = false; kini.sisa = 0; kini.jatuh = 0; kb.arm = kb.kiri = kb.kanan = kb.terbang = false; kb.bantu = null; ch = Array(16).fill(1500); ch[2] = ch[4] = 1000; kini.catat = wasit ? null : new Pencatat(dunia); kini.lepas = []; kini.jejak = []; if (rekam?.ada) rekamLalu = rekam; rekam = new Perekam(dunia)
 }
@@ -99,16 +102,17 @@ function bingkai(t) {
   requestAnimationFrame(bingkai); const dt = Math.min(.25, (t - kini.lalu) / 1000); kini.lalu = t; if (!dunia || document.hidden) return; const g = pad()
   if (kini.terbang && !kini.jeda) {
     kini.sisa += dt; let n = Math.floor(kini.sisa / DT); kini.sisa -= n * DT; if (n > 60) { kini.lambat = Math.min(1, kini.lambat + .1); n = 60 } else kini.lambat = Math.max(0, kini.lambat - .02)      // laptop tertinggal: waktu melambat, bukan meloncat
-    const pakaiRadio = g && !kb.paksa; if (pakaiRadio) ch = stikRadio(g); for (let i = 0; i < n; i++) { if (!pakaiRadio) ch = stikKeyboard(DT); langkah() }
+    const radio = g && !kb.paksa && stikRadio(g); for (let i = 0; i < n; i++) { ch = radio ? [...radio] : stikKeyboard(DT); langkah() }
   } else if (!kini.terbang) { tampil.orbit.a += dt * .12 }
-  if (!(kini.terbang && kini.jeda && kini.gambarJeda === kini.kamera)) tampil.gambar(dunia, dt, kini.terbang ? { mode: kini.kamera, tunda: atur.tunda, sasaran: dunia.arena.rahasia ? null : wasit?.kini?.tuju } : { mode: hal === 'terbang' && atur.lihatAtas && !rahasia() ? 'atas' : 'luar' }); kini.gambarJeda = kini.jeda ? kini.kamera : null
+  const lihat = kini.terbang ? { mode: kini.kamera, tunda: atur.tunda, sasaran: dunia.arena.rahasia ? null : wasit?.kini?.tuju } : { mode: hal === 'terbang' && atur.lihatAtas && !rahasia() ? 'atas' : 'luar' }
+  if (siar && kini.terbang && !kini.jeda) siar.gambar(tampil, dunia, dt, lihat); else if (!(kini.terbang && kini.jeda && kini.gambarJeda === kini.kamera)) tampil.gambar(dunia, dt, lihat); kini.gambarJeda = kini.jeda ? kini.kamera : null
   if (kini.terbang && !kini.jeda) { const D = dunia.D, sel = D.bat.V / cfg.baterai.sel * 100, w = t / 1000, bip = atur.buzzer && D.fc.arm && (sel < cfg.fc.vbat_min_cell_voltage ? w % .25 < .12 : sel < cfg.fc.vbat_warning_cell_voltage && w % 1 < .12); suara.keras = atur.suara / 100; suara.langkah(D.w, D.T.reduce((a, b) => a + b), D.kacau, bip) }
   if (t - kini.hud > 100) { kini.hud = t; kini.terbang ? gambarHud(g) : hal === 'radio' ? gambarRadio(g) : hal === 'terbang' && gambarStatus(g) } if (kini.terbang && atur.stik) gambarStik()
   // --- mutu gambar menyesuaikan laptop
   cekFps.n++; cekFps.t += dt; if (cekFps.t > 1.5) { fps = cekFps.n / cekFps.t; if (atur.mutu === 'otomatis' && kini.terbang && !kini.jeda) { cekFps.buruk = fps < 50 ? cekFps.buruk + 1 : 0; if (cekFps.buruk >= 2 && mutuOto !== 'rendah') { mutuOto = 'rendah'; tampil.pasangMutu('rendah'); cekFps.buruk = 0 } } cekFps.n = cekFps.t = 0 }
 }
 function langkah() {
-  dunia.langkah(ch); kini.no = (kini.no ?? 0) + 1; rekam.langkah(ch); if (kini.no % 10) return; if (kini.no % 250 === 0) kini.jejak.push(dunia.k.o)
+  sambung?.roda(ch, dunia.D.fc.arm); dunia.langkah(ch); kini.no = (kini.no ?? 0) + 1; rekam.langkah(ch); if (kini.no % 10) return; if (kini.no % 250 === 0) kini.jejak.push(dunia.k.o)
   if (wasit) { wasit.langkah(.01); const h = wasit.selesai ?? wasit.hasil; if (h && !kini.selesai) { kini.selesai = true; setTimeout(() => kini.terbang && selesai(h), 900) } } else kini.catat.langkah(.01, (apa, m, i) => { if (apa === 'diam' && i.s.dariUdara) kini.pesan.unshift({ w: performance.now(), jenis: i.kotak ? 'poin' : 'meleset', teks: i.kotak ? 'Payload masuk kotak' : 'Payload jatuh di luar kotak' }) })
   for (const m of dunia.dekat) { if (m.sisi !== null && m.sisiLalu == null) suara.bunyi(3200, .07, .5, 3); m.sisiLalu = m.sisi }
   const v = Math.hypot(...dunia.k.v), kena = dunia.sentuhLain || (dunia.sentuhBadan ? 'lantai' : ''); if (kena && !kini.kena && v > .3) suara.bunyi(220, .25, Math.min(1, v * .6), .7); kini.kena = kena; const rusak = dunia.D.utuh.filter(u => u < 1).length; if (rusak > (kini.rusak ?? 0)) suara.bunyi(1400, .3, .9, .6); kini.rusak = rusak
@@ -121,10 +125,10 @@ function gambarHud(g) {
   $('#bawahKiri').innerHTML = atur.osd ? `<div class="besar ${kelas}">${koma(bat.V)} V</div><div class="${kelas}">${koma(sel, 2)} V per sel</div><div>${koma(bat.I, 0)} A, ${bat.mah.toFixed(0)} mAh</div>` : ''
   if (M) { const m = wasit; $('#atasKiri').innerHTML = `<div class="besar">${jam(Math.max(0, LAMA - m.t))}</div><div>${m.poin} poin, perjalanan ${m.perjalanan} dari ${PERJALANAN}</div>${kartuMeja(m.meja)}` }
   else if (wasit) $('#atasKiri').innerHTML = `<div class="besar">${wasit.L.nama}</div><div>${wasit.mulai ? koma(wasit.u.t) + ' detik' : ''}</div><div id="maju"><i style="width:${100 * jepit(wasit.kini.maju ?? 0, 0, 1)}%"></i></div>`; else $('#atasKiri').innerHTML = `<div class="besar">Latihan bebas</div><div>${dunia.arena.rahasia ? 'Arena kejutan' : dunia.arena.nama}</div>`
-  $('#atasKanan').innerHTML = `Kamera ${NAMA_KAMERA[kini.kamera]}<br>${fps.toFixed(0)} gambar per detik${kini.lambat > .3 ? '<br><b>Laptop tertinggal, waktu berjalan lebih pelan</b>' : ''}`
+  $('#atasKanan').innerHTML = `Kamera ${NAMA_KAMERA[kini.kamera]}<br>${fps.toFixed(0)} gambar per detik${kini.lambat > .3 ? '<br><b>Laptop tertinggal, waktu berjalan lebih pelan</b>' : ''}${sambung ? `<br>Program pickup ${sambung.d.fps} gambar per detik` : ''}`
   const P = [], jatuh = !D.fc.arm && D.fc.alasan === '' ? null : D.fc.alasan; if (D.utuh.some(u => u < 1)) P.push(['langgar', `Baling-baling patah. ${M ? 'Tunggu, wasit sedang mencatat.' : '<kbd style="color:#000">R</kbd> untuk mengulang.'}`]); else if (jatuh) P.push(['langgar', `Tidak bisa arm: ${jatuh}`]); else if (!D.fc.arm) P.push(['', wasit?.kini?.roda ? g ? 'Motor mati. Jalan dengan kendali roda di radio' : 'Motor mati. Roda: I maju, K mundur, J dan L belok' : g ? 'Turunkan gas, lalu nyalakan saklar arm' : 'Tekan spasi untuk arm, lalu tahan W untuk naik']); else if (dunia.dilantai && [0, 1].some(i => Math.abs(dunia.servo(ch, i) - 1500) > 40)) P.push(['langgar', 'Motor masih menyala, jadi roda selip. Matikan arm dulu, baru jalan.'])
   const atas = lebihTinggi(dunia); if (atas > -.15) P.push(atas > 0 ? ['langgar', 'Lebih tinggi dari dinding. Turun!'] : ['meleset', 'Hampir setinggi dinding'])
-  if (wasit?.kini && !wasit.hasil) P.push(['', aman(wasit.mulai ? wasit.kini.teks : wasit.petunjuk)]); if (M) for (const p of m5(wasit)) P.push([p.jenis, aman(p.teks)]); for (const p of kini.pesan.filter(p => performance.now() - p.w < 3500).slice(0, 2)) P.push([p.jenis, aman(p.teks)])
+  const kabar = siar?.kabar ?? []; if (wasit?.kini && !wasit.hasil && !kabar.length) P.push(['', aman(wasit.mulai ? wasit.kini.teks : wasit.petunjuk)]); if (M) for (const p of m5(wasit)) P.push([p.jenis, aman(p.teks)]); for (const [k, t] of kabar) P.push([k, aman(t)]); for (const p of kini.pesan.filter(p => performance.now() - p.w < 3500).slice(0, 2)) P.push([p.jenis, aman(p.teks)])
   const h = kini.jeda ? '' : P.map(([k, t]) => `<p class="${k}">${t}</p>`).join(''); if (h !== kini.tengah) $('#tengah').innerHTML = kini.tengah = h; $('#stik').hidden = !atur.stik
 }
 const m5 = m => m.pesan.filter(p => m.t - p.t < 5).slice(0, 3)
@@ -186,16 +190,16 @@ $('#catatanSimpan').onclick = () => unduh('catatan-latihan.csv', '\ufefflatihan;
 
 // ---------------------------------------------------------------- tombol dan tetikus
 addEventListener('keydown', e => {
-  if (!kini.terbang) return; if (e.code === 'Escape') { if (kini.jeda && !kini.selesai) { tutupKotak(); suara.mulai() } else jeda(); return } if (kini.jeda) return; if (e.ctrlKey || e.metaKey) return; if (/^(Space|Arrow|Key)/.test(e.code)) e.preventDefault(); if (e.repeat) return; tekan.add(e.code)
+  if (!kini.terbang) return; if (e.code === 'Escape') { if (kini.jeda && !kini.selesai) { tutupKotak(); suara.mulai() } else jeda(); return } if (kini.jeda) return; if (e.ctrlKey || e.metaKey) return; if (/^(Space|Arrow|Key)/.test(e.code)) e.preventDefault(); if (e.repeat) return; tekan.add(e.code); sambung?.tombol(e)
   if (e.code === 'KeyR') mulai(); if (e.code === 'KeyC') { const tutup = dunia.arena.rahasia ? 'Mode kejutan hanya memakai kamera FPV' : wasit instanceof Misi && wasit.meja.some(m => !m.tahu) ? 'Kamera lain terbuka sesudah semua pesanan terlihat' : ''; if (tutup) kini.pesan.unshift({ w: performance.now(), jenis: 'meleset', teks: tutup }); else kini.kamera = { fpv: 'luar', luar: 'atas', atas: 'fpv' }[kini.kamera] } if (e.code === 'KeyB' && wasit instanceof Misi) { const p = wasit.gantiBaterai(); if (p) wasit.kabar(p, 'meleset') } if (pad() && !kb.paksa) return
-  if (e.code === 'Space') { kb.arm = !kb.arm; kb.bantu = null; kb.terbang = false } if (e.code === 'KeyQ') kb.kiri = !kb.kiri; if (e.code === 'KeyE') kb.kanan = !kb.kanan
-}); addEventListener('keyup', e => tekan.delete(e.code)); addEventListener('blur', () => { tekan.clear(); jeda() }); document.addEventListener('visibilitychange', () => { if (document.hidden) jeda() })
+  if (e.code === 'Space') { sambung?.batal(); kb.arm = !kb.arm; kb.bantu = null; kb.terbang = false } if (e.code === 'KeyQ') kb.kiri = !kb.kiri; if (e.code === 'KeyE') kb.kanan = !kb.kanan
+}); addEventListener('keyup', e => tekan.delete(e.code)); addEventListener('blur', () => { tekan.clear(); if (!siar) jeda() }); document.addEventListener('visibilitychange', () => { if (document.hidden) jeda() })
 let geser = null; $('#layar').addEventListener('pointerdown', e => geser = [e.clientX, e.clientY]); addEventListener('pointerup', () => geser = null); addEventListener('pointermove', e => { if (!geser || !tampil) return; tampil.orbit.a -= (e.clientX - geser[0]) * .006; tampil.orbit.e = jepit(tampil.orbit.e + (e.clientY - geser[1]) * .004, -.1, 1.45); geser = [e.clientX, e.clientY] }); $('#layar').addEventListener('wheel', e => { if (tampil) tampil.orbit.r = jepit(tampil.orbit.r * Math.exp(e.deltaY * .001), .35, 12) }, { passive: true })
 
 // ---------------------------------------------------------------- mulai
 let bengkel = null
 async function awal() {
   await siap; tampil = new Tampilan($('#layar'), cfg); tampil.pasangMutu(mutuPakai()); if (!LATIHAN.some(l => l.id === atur.mode) && !['bebas', 'misi'].includes(atur.mode)) atur.mode = 'bebas'; gambarMode(); gambarArena(); siapkan(); bengkel = pasangBengkel({ cfg: () => cfg, bawaan: DRONE, terapkan, unduh, dunia: () => dunia, rekaman: () => rekam?.ada ? rekam : rekamLalu }); buka('terbang'); requestAnimationFrame(t => { kini.lalu = t; bingkai(t) })
-  window.SIM = { kini, kb, atur, tekan, mulai, keMenu, buka, terapkan, get dunia() { return dunia }, get wasit() { return wasit }, get tampil() { return tampil }, get ch() { return ch }, get cfg() { return cfg }, get fps() { return fps }, siapkan, pilihan }          // dipakai uji.mjs
+  window.SIM = { kini, kb, atur, tekan, mulai, keMenu, buka, terapkan, get dunia() { return dunia }, get wasit() { return wasit }, get tampil() { return tampil }, get ch() { return ch }, get cfg() { return cfg }, get fps() { return fps }, siapkan, pilihan, sambung }          // dipakai uji.mjs
 }
 awal().catch(e => { document.body.className = 'menu'; $('main').innerHTML = `<p class="kabar buruk">Simulator tidak bisa mulai: ${aman(e.message)}. Pakai Chrome atau Edge versi baru dan pastikan akselerasi grafis menyala di setelan browser.</p>`; console.error(e) })

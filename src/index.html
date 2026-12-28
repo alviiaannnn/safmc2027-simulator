@@ -92,6 +92,16 @@ body.terbang #hud{display:block}
 i.merah,i.hijau,.meja i{font-style:normal;padding:0 5px;background:#3a3a3d;color:#fff;white-space:nowrap}
 i.merah,.meja i.merah{background:#b3192a}i.hijau,.meja i.hijau{background:#0b7a39}
 #kotak .meja{grid-template-columns:repeat(6,1fr);font-size:14px}
+.sambung body.terbang{cursor:default}
+#pickup{inset:0;margin:auto;width:min(100vw,177.78vh);height:min(100vh,56.25vw)}
+#pickup button{position:absolute;pointer-events:auto;cursor:pointer}
+#pickup .tombol{left:50%;bottom:4%;transform:translateX(-50%);font-size:19px}
+#pickup .k{min-width:26px;min-height:26px;padding:0;border:3px solid var(--kuning);background:none}
+#pickup .k span{position:absolute;left:-3px;bottom:100%;background:var(--kuning);color:#111;font-size:14px;font-weight:700;line-height:1.5;padding:0 6px;white-space:nowrap;text-shadow:none}
+#pickup .samping{border-style:dashed}
+#pickup .saran{box-shadow:0 0 0 3px rgba(0,0,0,.6),0 0 0 6px var(--kuning)}
+#pickup .dipilih{border-color:#3ddc84;border-width:5px}#pickup .dipilih span{background:#3ddc84}
+
 #maju{height:5px;background:rgba(255,255,255,.25);margin-top:8px;width:240px}#maju i{display:block;height:100%;background:var(--kuning)}
 
 #kotak{position:fixed;inset:0;display:none;place-items:center;background:rgba(8,8,9,.62)}

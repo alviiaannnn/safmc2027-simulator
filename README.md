@@ -106,6 +106,10 @@ Drone tidak boleh lebih tinggi dari dinding (1,9 m), di mana pun di arena.
 
 Kubus yang meleset lebih dari 20 mm ke arah tengah drone tertahan sekat tengah, lalu terguling kalau terus didorong. Beanbag yang diambil sangat menyerong bisa lepas saat drone mundur. Dalam kedua keadaan itu mundur, luruskan, lalu coba lagi.
 
+### Payload diambil program pickup
+
+Simulator bisa disambungkan ke [program pickup semi-otonom](https://github.com/alviiaannnn/safmc2027-pickup). Pilot terbang dan mendarat, lalu program itu yang mengemudikan roda sampai payload menempel. Pasang programnya, lalu ikuti [langkahnya di sana](https://github.com/alviiaannnn/safmc2027-pickup#latihan-bersama-simulator-pilot). Dibuka langsung atau lewat link, simulator jalan seperti biasa tanpa program itu.
+
 ### Kejutan: labirin dan drop yang tidak diberitahukan
 
 Centang **Kejutan** di halaman Terbang. Berlaku untuk latihan bebas, misi, rute labirin, dan drop ke kotak.
@@ -152,9 +156,9 @@ Setelan radio, angka drone, dan catatan nilai tersimpan di laptop masing-masing.
 | Berkas | Isinya |
 |---|---|
 | `drone.json` | semua angka drone, dengan asal tiap angka |
-| `src/` | kode; `terbang.js` = motor, baterai, Betaflight; `dunia.js` = roda, magnet, payload |
+| `src/` | kode; `terbang.js` = motor, baterai, Betaflight; `dunia.js` = roda, magnet, payload; `sambungan.js` = sambungan ke program pickup dan program pemetaan labirin |
 | `buat.mjs` | membuat `SIMULATOR.html` |
-| `uji.mjs` | semua pemeriksaan otomatis, sekitar 3 menit; butuh Windows dan Chrome |
+| `uji.mjs` | semua pemeriksaan otomatis, sekitar 4 menit; butuh Windows dan Chrome. Bagian `sambungan` dilewati bila program pickup tidak ada di folder sebelah bernama `semi-otonom-drone` |
 | `alat/` | pembuat tabel magnet dan bentuk CAD; hasilnya sudah ada di `src/`. `magnet.py` membutuhkan [safmc2027-pickup](https://github.com/alviiaannnn/safmc2027-pickup) di folder sebelah bernama `semi-otonom-drone` |
 
 Butuh [Node](https://nodejs.org) 22. Sekali saja: `npm install`. Sesudah mengubah sesuatu:
