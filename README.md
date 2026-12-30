@@ -37,7 +37,10 @@ Urutan kanalnya sudah mengikuti dump Betaflight tim:
 | CH6, CH7 | roda maju mundur (servo 1), roda belok (servo 2) |
 | CH8, CH9 | magnet kiri, magnet kanan |
 
-- Urutannya salah: tekan **Kenali stik satu per satu**, lalu ikuti sembilan langkahnya.
+- Mengganti fungsi satu kanal: di halaman **Radio**, gerakkan stik atau saklarnya. Baris kanalnya menyala, lalu pilih fungsinya. Kalau fungsi itu sudah dipakai kanal lain, keduanya bertukar.
+- Saklar yang tersisa bisa dipakai untuk **ganti kamera, ulang dari awal, ganti baterai di pantry**, atau **jeda**. Satu saklar juga bisa melepas **dua magnet sekaligus**.
+- Pengaturan ini hanya berlaku di simulator. Radio dan Betaflight tidak berubah.
+- Semua urutannya salah: tekan **Kenali stik satu per satu**, lalu ikuti sembilan langkahnya.
 - Arahnya terbalik, atau magnet lepas saat saklar di posisi menahan: centang **Balik**.
 - Servo 1 ternyata roda kiri dan servo 2 roda kanan: ganti **Isi servo roda** di halaman Drone.
 

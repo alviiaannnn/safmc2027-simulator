@@ -29,11 +29,16 @@ let cfg = gabung(structuredClone(DRONE), atur.drone)
 
 // ---------------------------------------------------------------- radio
 const FUNGSI = [['roll', 'Roll', 'Dorong stik kanan ke KANAN penuh, lalu lepas'], ['pitch', 'Pitch', 'Dorong stik kanan ke DEPAN penuh, lalu lepas'], ['gas', 'Gas', 'Naikkan stik gas ke ATAS penuh, lalu turunkan'], ['yaw', 'Yaw', 'Dorong stik kiri ke KANAN penuh, lalu lepas'], ['arm', 'Arm', 'Pindahkan saklar arm ke posisi MENYALA'], ['maju', 'Roda maju', 'Gerakkan kendali roda ke arah MAJU'], ['belok', 'Roda belok', 'Gerakkan kendali roda ke arah KANAN'], ['kiri', 'Magnet kiri', 'Pindahkan saklar magnet kiri ke posisi LEPAS'], ['kanan', 'Magnet kanan', 'Pindahkan saklar magnet kanan ke posisi LEPAS']]
+/** Fungsi tambahan untuk saklar yang tersisa: berjalan sekali setiap saklarnya dinyalakan, sama dengan tombol keyboard C, R, B, dan Esc. */
+const SAKLAR = [['kamera', 'Ganti kamera'], ['ulang', 'Ulang dari awal'], ['baterai', 'Ganti baterai di pantry'], ['jeda', 'Jeda, lanjut']]
+const NAMA_FUNGSI = Object.fromEntries([...FUNGSI, ...SAKLAR]), DIAM = { gas: -1, arm: -1, kiri: -1, kanan: -1 }          // DIAM: nilai fungsi yang tidak punya kanal. Lainnya 0
 const kanalUntuk = n => ({ roll: 1, pitch: 2, gas: 3, yaw: 4, arm: cfg.fc.arm[0], maju: cfg.fc.servo[0][3], belok: cfg.fc.servo[1][3], kiri: cfg.fc.servo[2][3], kanan: cfg.fc.servo[3][3] })[n]
+/** Peta radio: fungsi -> { a: sumbu } atau { b: tombol }, s: arah. null = tidak punya kanal. */
 const petaBawaan = () => Object.fromEntries(FUNGSI.map(([n]) => { const c = kanalUntuk(n); return [n, { ...(c <= 8 ? { a: c - 1 } : { b: c - 9 }), s: 1 }] }))          // USB joystick EdgeTX: CH1-8 menjadi sumbu, CH9 ke atas menjadi tombol
 const bolehRadio = (() => { try { navigator.getGamepads(); return true } catch { return false } })()          // halaman yang ditanam di halaman lain bisa dilarang membaca radio
 const pad = () => bolehRadio ? [...navigator.getGamepads()].find(g => g?.connected && g.axes.length >= 4) : undefined, peta = g => ({ ...petaBawaan(), ...atur.radio[g?.id] })
-const baca = (g, p) => p.a != null ? (g.axes[p.a] ?? 0) * p.s : (g.buttons[p.b]?.value > .5 ? 1 : -1) * p.s
+const baca = (g, p, n) => !p ? DIAM[n] ?? 0 : p.a != null ? (g.axes[p.a] ?? 0) * p.s : (g.buttons[p.b]?.value > .5 ? 1 : -1) * p.s
+const sumber = q => q ? q.a != null ? 'a' + q.a : 'b' + q.b : '', namaKanal = v => 'CH' + (+v.slice(1) + (v[0] === 'a' ? 1 : 9))
 const pulsa = v => 1500 + 512 * jepit(v, -1, 1)
 
 // ---------------------------------------------------------------- keyboard: diterbangkan lewat pembantu, supaya bisa dipakai tanpa radio
@@ -50,7 +55,10 @@ function stikKeyboard(dt) {
   return isiKanal(ch, { arm: kb.arm ? 1 : -1, maju: ada('KeyI') - ada('KeyK'), belok: ada('KeyL') - ada('KeyJ'), kiri: kb.kiri ? 1 : -1, kanan: kb.kanan ? 1 : -1 })
 }
 function isiKanal(ch, v) { let { maju, belok } = v; if (!cfg.roda.campur) [maju, belok] = [jepit(maju + belok, -1, 1), jepit(maju - belok, -1, 1)]; const s = cfg.fc.servo; ch[cfg.fc.arm[0] - 1] = pulsa(v.arm); ch[s[0][3] - 1] = pulsa(maju); ch[s[1][3] - 1] = pulsa(belok); ch[s[2][3] - 1] = pulsa(v.kiri); ch[s[3][3] - 1] = pulsa(v.kanan); return ch }
-function stikRadio(g) { const p = peta(g), ch = Array(16).fill(1500); FUNGSI.forEach(([n]) => ch[kanalUntuk(n) - 1] = pulsa(baca(g, p[n]))); return ch }
+function stikRadio(g) { const p = peta(g), ch = Array(16).fill(1500); FUNGSI.forEach(([n]) => ch[kanalUntuk(n) - 1] = pulsa(baca(g, p[n], n))); return ch }
+/** Saklar dengan fungsi tambahan. Yang sudah menyala saat pertama terbaca tidak dihitung, jadi penerbangan tidak terulang sendiri. */
+let saklarLalu = {}
+function saklarRadio(g) { if (!g || kb.paksa) { saklarLalu = {}; return } const p = peta(g); for (const [n] of SAKLAR) { const nyala = p[n] ? baca(g, p[n], n) > .3 : undefined, baru = nyala && saklarLalu[n] === false; saklarLalu[n] = nyala; if (baru && kini.terbang && (n === 'jeda' || !kini.jeda)) AKSI[n]() } }
 
 // ---------------------------------------------------------------- memulai penerbangan
 let dunia, tampil, wasit, kini = { terbang: false, jeda: false, kamera: 'fpv', selesai: false, lalu: 0, sisa: 0, hud: 0, lambat: 0 }, ch = Array(16).fill(1500), rekam = null, rekamLalu = null
@@ -99,7 +107,7 @@ $('#kotak').addEventListener('click', e => { const a = e.target.dataset.aksi; if
 let mutuOto = 'sedang', fps = 60, cekFps = { n: 0, t: 0, buruk: 0 }
 const mutuPakai = () => atur.mutu === 'otomatis' ? mutuOto : atur.mutu
 function bingkai(t) {
-  requestAnimationFrame(bingkai); const dt = Math.min(.25, (t - kini.lalu) / 1000); kini.lalu = t; if (!dunia || document.hidden) return; const g = pad()
+  requestAnimationFrame(bingkai); const dt = Math.min(.25, (t - kini.lalu) / 1000); kini.lalu = t; if (!dunia || document.hidden) return; const g = pad(); saklarRadio(g)
   if (kini.terbang && !kini.jeda) {
     kini.sisa += dt; let n = Math.floor(kini.sisa / DT); kini.sisa -= n * DT; if (n > 60) { kini.lambat = Math.min(1, kini.lambat + .1); n = 60 } else kini.lambat = Math.max(0, kini.lambat - .02)      // laptop tertinggal: waktu melambat, bukan meloncat
     const radio = g && !kb.paksa && stikRadio(g); for (let i = 0; i < n; i++) { ch = radio ? [...radio] : stikKeyboard(DT); langkah() }
@@ -157,17 +165,37 @@ $$('[data-atur]').forEach(i => { i.checked = atur[i.dataset.atur]; i.onchange = 
 
 // --- halaman radio
 let kenali = null
+const gerak = {}          // kanal -> [nilai terakhir, kapan bergerak], supaya baris yang digerakkan menyala
+const PILIHAN = [['', 'Tidak dipakai'], ...FUNGSI, ['kiri+kanan', 'Dua magnet sekaligus'], ...SAKLAR]
 function gambarRadio(g) {
-  const p = peta(g), k = $('#radioKabar'), T = $('#tabelRadio tbody'); k.innerHTML = g ? `${aman(g.id)}<br><span class="kecil">${g.axes.length} sumbu, ${g.buttons.length} tombol</span>${AWAS_RF}<br><span class="kecil">Lebih aman: gandakan model drone di radio, lalu matikan Internal RF dan External RF di salinannya. Kanalnya tetap sama.</span>` : bolehRadio ? 'Radio belum terbaca. Colok RadioMaster Pocket lewat USB, pilih USB Joystick di layarnya, lalu gerakkan salah satu stik.' : TANPA_IZIN; k.className = 'kabar ' + (g ? 'baik' : ''); $('#tabelRadio').hidden = $('#kenali').parentElement.hidden = !g
-  if (T.children.length !== FUNGSI.length || T.dataset.id !== (g?.id ?? '')) { T.dataset.id = g?.id ?? ''; const o = g ? [...g.axes.map((_, i) => ['a' + i, `sumbu ${i + 1}`]), ...g.buttons.map((_, i) => ['b' + i, `tombol ${i + 1}`])] : []; T.innerHTML = FUNGSI.map(([n, l]) => `<tr data-n="${n}"><td>${l}</td><td><select aria-label="Sumber ${l}" ${g ? '' : 'disabled'}>${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></td><td style="width:34%"><div class="batang"><i></i></div></td><td><input type="checkbox" aria-label="Balik ${l}" ${g ? '' : 'disabled'}></td></tr>`).join('') }
-  for (const r of T.children) { const q = p[r.dataset.n], s = r.querySelector('select'), v = g ? baca(g, q) : 0, i = r.querySelector('i'); if (document.activeElement !== s) s.value = q.a != null ? 'a' + q.a : 'b' + q.b; r.querySelector('input').checked = q.s < 0; i.style.left = `${50 + 50 * Math.min(0, v)}%`; i.style.width = `${50 * Math.abs(v)}%` }
-  if (kenali && g) langkahKenali(g)
+  const p = peta(g), k = $('#radioKabar'), T = $('#tabelRadio tbody'), t = performance.now(); k.innerHTML = g ? `${aman(g.id)}<br><span class="kecil">${g.axes.length} sumbu, ${g.buttons.length} tombol</span>${AWAS_RF}<br><span class="kecil">Lebih aman: gandakan model drone di radio, lalu matikan Internal RF dan External RF di salinannya. Kanalnya tetap sama.</span>` : bolehRadio ? 'Radio belum terbaca. Colok RadioMaster Pocket lewat USB, pilih USB Joystick di layarnya, lalu gerakkan salah satu stik.' : TANPA_IZIN; k.className = 'kabar ' + (g ? 'baik' : ''); $('#aturKanal').hidden = !g; if (!g) return
+  const isi = {}; for (const n in p) if (p[n]) (isi[sumber(p[n])] ??= []).push(n)
+  if (T.dataset.id !== g.id) { T.dataset.id = g.id; T.innerHTML = ''; $('#kanalKabar').hidden = true; for (const v in gerak) delete gerak[v] }
+  for (const v of [...g.axes.map((_, i) => 'a' + i), ...g.buttons.map((_, i) => 'b' + i)]) {
+    const nilai = baca(g, { [v[0]]: +v.slice(1), s: 1 }), G = gerak[v] ??= [nilai, -1e9]; if (Math.abs(nilai - G[0]) > .08) { G[0] = nilai; G[1] = t }
+    let r = T.querySelector(`[data-v=${v}]`), F = isi[v] ?? [], f = F.join('+')
+    if (!r) { if (v[0] === 'b' && +v.slice(1) >= 8 && !f && G[1] < 0) continue; const c = namaKanal(v); r = document.createElement('tr'); r.dataset.v = v; r.innerHTML = `<td><b>${c}</b></td><td><select aria-label="Fungsi ${c}">${PILIHAN.map(([n, l]) => `<option value="${n}">${l}</option>`).join('')}</select></td><td style="width:30%"><div class="batang"><i></i></div></td><td><input type="checkbox" aria-label="Balik ${c}"></td>`; T.insertBefore(r, [...T.children].find(e => +namaKanal(e.dataset.v).slice(2) > +c.slice(2)) ?? null) }          // CH17 ke atas baru muncul sesudah digerakkan atau diberi fungsi
+    const s = r.querySelector('select'), b = r.querySelector('input'), i = r.querySelector('i'), n = nilai * (F.length ? p[F[0]].s : 1); if (![...s.options].some(o => o.value === f)) s.add(new Option(F.map(n => NAMA_FUNGSI[n]).join(' + '), f)); if (document.activeElement !== s) s.value = f
+    b.checked = F.length > 0 && p[F[0]].s < 0; b.disabled = !F.length; i.style.left = `${50 + 50 * Math.min(0, n)}%`; i.style.width = `${50 * Math.abs(n)}%`; r.className = t - G[1] < 700 ? 'gerak' : ''
+  }
+  const kosong = FUNGSI.filter(([n]) => !p[n]).map(([, l]) => l), e = $('#kanalKosong'); e.hidden = !kosong.length; e.textContent = `Belum punya kanal: ${kosong.join(', ')}.`
+  if (kenali) langkahKenali(g)
 }
-$('#tabelRadio').addEventListener('change', e => { const g = pad(), n = e.target.closest('tr')?.dataset.n; if (!g || !n) return; const p = peta(g), r = e.target.closest('tr'), v = r.querySelector('select').value; p[n] = { [v[0]]: +v.slice(1), s: r.querySelector('input').checked ? -1 : 1 }; atur.radio[g.id] = p; simpan() })
-$('#radioBawaan').onclick = () => { const g = pad(); if (g) { delete atur.radio[g.id]; simpan() } }; $('#kenali').onclick = () => { kenali = kenali ? null : { i: 0, t: performance.now(), dasar: null, p: {} }; $('#kenaliTeks').hidden = !kenali; $('#kenali').textContent = kenali ? 'Batal' : 'Kenali stik satu per satu' }
+/** Memberi fungsi F (daftar) ke kanal v. Tiap fungsi hanya di satu kanal: fungsi lama kanal ini bertukar ke kanal yang ditinggalkan F, atau dilepas kalau tidak ada. Hasil: fungsi yang tergeser dan kanal barunya. */
+function pasangFungsi(p, v, F) {
+  const di = v => Object.keys(p).filter(n => sumber(p[n]) === v), asal = F.map(n => p[n]).find(q => q && sumber(q) !== v), lama = di(v), s = p[lama[0]]?.s ?? 1, geser = lama.filter(n => !F.includes(n)); for (const n of [...lama, ...F]) p[n] = null; for (const n of F) p[n] = { [v[0]]: +v.slice(1), s }
+  const ke = asal && geser.length && !di(sumber(asal)).length ? asal : null; if (ke) for (const n of geser) p[n] = { ...ke }; return { geser, ke: ke && sumber(ke) }
+}
+$('#tabelRadio').addEventListener('change', e => {
+  const g = pad(), v = e.target.closest('tr')?.dataset.v; if (!g || !v) return; const p = peta(g), K = $('#kanalKabar')
+  if (e.target.type === 'checkbox') { for (const n in p) if (sumber(p[n]) === v) p[n] = { ...p[n], s: e.target.checked ? -1 : 1 } }
+  else { const { geser, ke } = pasangFungsi(p, v, e.target.value.split('+').filter(Boolean)), nama = geser.map(n => NAMA_FUNGSI[n]).join(' dan '); K.hidden = !ke; K.textContent = ke ? `${nama} pindah ke ${namaKanal(ke)}.` : '' }
+  atur.radio[g.id] = p; saklarLalu = {}; simpan(); gambarRadio(g)
+})
+$('#radioBawaan').onclick = () => { const g = pad(); if (g) { delete atur.radio[g.id]; $('#kanalKabar').hidden = true; simpan() } }; $('#kenali').onclick = () => { kenali = kenali ? null : { i: 0, t: performance.now(), dasar: null, p: {} }; $('#kenaliTeks').hidden = !kenali; $('#kenali').textContent = kenali ? 'Batal' : 'Kenali stik satu per satu' }
 function langkahKenali(g) {
   const K = kenali, F = FUNGSI[K.i], kini = [...g.axes, ...g.buttons.map(b => b.value * 2 - 1)], t = performance.now(); $('#kenaliTeks').textContent = `${K.i + 1} dari ${FUNGSI.length}. ${F[2]}.${K.tunggu ? ' Terbaca, lanjut sebentar lagi.' : ''}`
-  if (K.tunggu) { if (t > K.tunggu) { K.tunggu = 0; K.dasar = null; K.t = t; if (++K.i === FUNGSI.length) { atur.radio[g.id] = K.p; simpan(); kenali = null; $('#kenaliTeks').textContent = 'Selesai. Coba gerakkan tiap stik dan lihat batangnya.'; $('#kenali').textContent = 'Kenali stik satu per satu' } } return }
+  if (K.tunggu) { if (t > K.tunggu) { K.tunggu = 0; K.dasar = null; K.t = t; if (++K.i === FUNGSI.length) { const p = peta(g), pakai = Object.values(K.p).map(sumber); for (const [n] of SAKLAR) if (p[n] && !pakai.includes(sumber(p[n]))) K.p[n] = p[n]; atur.radio[g.id] = K.p; simpan(); kenali = null; $('#kenaliTeks').textContent = 'Selesai. Coba gerakkan tiap stik dan lihat batangnya.'; $('#kenali').textContent = 'Kenali stik satu per satu' } } return }
   if (!K.dasar) { if (t - K.t > 350) K.dasar = kini; return } const d = kini.map((v, i) => v - K.dasar[i]), pakai = Object.values(K.p).map(q => q.a ?? g.axes.length + q.b); let m = -1; d.forEach((v, i) => { if (!pakai.includes(i) && Math.abs(v) > .55 && (m < 0 || Math.abs(v) > Math.abs(d[m]))) m = i }); if (m < 0) return
   K.p[F[0]] = { ...(m < g.axes.length ? { a: m } : { b: m - g.axes.length }), s: Math.sign(d[m]) }; K.tunggu = t + 1300
 }
@@ -189,9 +217,15 @@ $('#mutu').onchange = e => { atur.mutu = e.target.value; mutuOto = 'sedang'; tam
 $('#catatanSimpan').onclick = () => unduh('catatan-latihan.csv', '\ufefflatihan;waktu;nilai;arena;rincian\n' + Object.entries(atur.catatan).flatMap(([m, C]) => C.map(c => [m, c.waktu, c.nilai, c.arena, c.rincian].map(v => `"${String(v ?? '').replaceAll('"', '""')}"`).join(';'))).join('\n'), 'text/csv'); $('#catatanHapus').onclick = e => { const b = e.target; if (b.dataset.yakin) { atur.catatan = {}; simpan(); gambarMode(); gambarLayar(); b.textContent = 'Hapus catatan'; delete b.dataset.yakin } else { b.dataset.yakin = 1; b.textContent = 'Tekan lagi untuk menghapus'; setTimeout(() => { b.textContent = 'Hapus catatan'; delete b.dataset.yakin }, 4000) } }
 
 // ---------------------------------------------------------------- tombol dan tetikus
+const AKSI = {
+  jeda() { if (kini.jeda && !kini.selesai) { tutupKotak(); suara.mulai() } else jeda() },
+  ulang() { mulai() },
+  kamera() { const tutup = dunia.arena.rahasia ? 'Mode kejutan hanya memakai kamera FPV' : wasit instanceof Misi && wasit.meja.some(m => !m.tahu) ? 'Kamera lain terbuka sesudah semua pesanan terlihat' : ''; if (tutup) kini.pesan.unshift({ w: performance.now(), jenis: 'meleset', teks: tutup }); else kini.kamera = { fpv: 'luar', luar: 'atas', atas: 'fpv' }[kini.kamera] },
+  baterai() { if (!(wasit instanceof Misi)) return; const p = wasit.gantiBaterai(); if (p) wasit.kabar(p, 'meleset') }
+}
 addEventListener('keydown', e => {
-  if (!kini.terbang) return; if (e.code === 'Escape') { if (kini.jeda && !kini.selesai) { tutupKotak(); suara.mulai() } else jeda(); return } if (kini.jeda) return; if (e.ctrlKey || e.metaKey) return; if (/^(Space|Arrow|Key)/.test(e.code)) e.preventDefault(); if (e.repeat) return; tekan.add(e.code); sambung?.tombol(e)
-  if (e.code === 'KeyR') mulai(); if (e.code === 'KeyC') { const tutup = dunia.arena.rahasia ? 'Mode kejutan hanya memakai kamera FPV' : wasit instanceof Misi && wasit.meja.some(m => !m.tahu) ? 'Kamera lain terbuka sesudah semua pesanan terlihat' : ''; if (tutup) kini.pesan.unshift({ w: performance.now(), jenis: 'meleset', teks: tutup }); else kini.kamera = { fpv: 'luar', luar: 'atas', atas: 'fpv' }[kini.kamera] } if (e.code === 'KeyB' && wasit instanceof Misi) { const p = wasit.gantiBaterai(); if (p) wasit.kabar(p, 'meleset') } if (pad() && !kb.paksa) return
+  if (!kini.terbang) return; if (e.code === 'Escape') return AKSI.jeda(); if (kini.jeda) return; if (e.ctrlKey || e.metaKey) return; if (/^(Space|Arrow|Key)/.test(e.code)) e.preventDefault(); if (e.repeat) return; tekan.add(e.code); sambung?.tombol(e)
+  if (e.code === 'KeyR') AKSI.ulang(); if (e.code === 'KeyC') AKSI.kamera(); if (e.code === 'KeyB') AKSI.baterai(); if (pad() && !kb.paksa) return
   if (e.code === 'Space') { sambung?.batal(); kb.arm = !kb.arm; kb.bantu = null; kb.terbang = false } if (e.code === 'KeyQ') kb.kiri = !kb.kiri; if (e.code === 'KeyE') kb.kanan = !kb.kanan
 }); addEventListener('keyup', e => tekan.delete(e.code)); addEventListener('blur', () => { tekan.clear(); if (!siar) jeda() }); document.addEventListener('visibilitychange', () => { if (document.hidden) jeda() })
 let geser = null; $('#layar').addEventListener('pointerdown', e => geser = [e.clientX, e.clientY]); addEventListener('pointerup', () => geser = null); addEventListener('pointermove', e => { if (!geser || !tampil) return; tampil.orbit.a -= (e.clientX - geser[0]) * .006; tampil.orbit.e = jepit(tampil.orbit.e + (e.clientY - geser[1]) * .004, -.1, 1.45); geser = [e.clientX, e.clientY] }); $('#layar').addEventListener('wheel', e => { if (tampil) tampil.orbit.r = jepit(tampil.orbit.r * Math.exp(e.deltaY * .001), .35, 12) }, { passive: true })

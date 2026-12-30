@@ -63,6 +63,8 @@ td.angka{white-space:nowrap;width:1%}
 .batang{position:relative;height:12px;background:#d8d5cb;min-width:90px}
 .batang i{position:absolute;top:0;bottom:0;background:var(--tinta)}
 .batang::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--redup)}
+#aturKanal>*+*{margin-top:12px}
+#tabelRadio .gerak{background:var(--isi);box-shadow:inset 5px 0 0 var(--kuning)}#tabelRadio td:first-child{padding-left:12px}
 .gugus{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:22px 30px;align-items:start}
 .gugus>*+*{margin-top:0}
 .gugus>div>*+*{margin-top:10px}
@@ -144,10 +146,16 @@ dl.tuts dd{margin:0}
 
     <section data-isi="radio">
       <div id="radioKabar" class="kabar"></div>
-      <div class="baris"><button class="tombol utama" id="kenali">Kenali stik satu per satu</button><button class="tombol" id="radioBawaan">Pakai urutan bawaan</button></div>
-      <p id="kenaliTeks" class="kabar awas" hidden></p>
-      <table id="tabelRadio"><thead><tr><th>Fungsi</th><th>Sumber</th><th>Nilai</th><th>Balik</th></tr></thead><tbody></tbody></table>
-      <p class="kecil">Urutan bawaan mengikuti dump Betaflight: CH1 sampai CH4 stik, CH5 arm, CH6 dan CH7 roda, CH8 dan CH9 magnet. Kalau magnet lepas saat saklar di posisi menahan, centang Balik.</p>
+      <div id="aturKanal" hidden>
+        <h2>Fungsi tiap kanal</h2>
+        <p class="kecil">Gerakkan stik atau saklar: baris kanalnya menyala. Lalu pilih fungsinya. Tersimpan otomatis, dan hanya berlaku di simulator: radio dan Betaflight tidak berubah.</p>
+        <div class="baris"><button class="tombol utama" id="kenali">Kenali stik satu per satu</button><button class="tombol" id="radioBawaan">Pakai urutan bawaan</button></div>
+        <p id="kenaliTeks" class="kabar awas" hidden></p>
+        <p id="kanalKosong" class="kabar awas" hidden></p>
+        <p id="kanalKabar" class="kabar" role="status" hidden></p>
+        <table id="tabelRadio"><thead><tr><th>Kanal</th><th>Fungsi</th><th>Nilai</th><th>Balik</th></tr></thead><tbody></tbody></table>
+        <p class="kecil">Urutan bawaan mengikuti dump Betaflight: CH1 sampai CH4 stik, CH5 arm, CH6 dan CH7 roda, CH8 dan CH9 magnet. Kalau magnet lepas saat saklar di posisi menahan, centang Balik. Kanal di atas CH16 muncul sesudah digerakkan. Ganti kamera, ulang, ganti baterai, dan jeda berjalan sekali setiap saklarnya dinyalakan.</p>
+      </div>
       <h2>Tanpa radio</h2><p class="kecil">Tiap tombol sama dengan stik yang didorong penuh. Saat dilepas, drone mengerem dan diam di tempat. Dengan keyboard, drone berhenti naik sebelum setinggi dinding.</p><dl class="tuts" id="tuts"></dl>
     </section>
 
