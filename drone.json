@@ -1,4 +1,5 @@
 {
+  "bay": 2,
   "berat": {
     "_": "kg. PERKIRAAN dari daftar komponen, belum ditimbang. total = siap terbang dengan baterai, tanpa payload. bagian: [nama, kg, [x depan, y kiri, z atas] m dari pelat atas mekanisme, [panjang, lebar, tinggi] m]",
     "total": 1.3,

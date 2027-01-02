@@ -112,7 +112,7 @@ export class Perekam {
     const { D, k, cfg } = this.d, f = D.fc, v = this.v; if (!f.arm) { if (this.jalan) this.T.tamat(); this.jalan = false; return } if (!this.jalan) { this.jalan = true; this.i = 0; this.T ??= new TulisLog(); this.T.mulai(cfg) }
     if (this.i++ % SELA_P) return; let n = 0; const isi = (...a) => { for (const x of a) v[n++] = Math.round(x) }, st = x => jepit(x, -500, 500), q = k.q, s = q[3] < 0 ? -32767 : 32767
     isi(this.i - 1, this.d.t * 1e6); for (let j = 0; j < 4; j++) isi(f.pid[0][j], f.pid[1][j], f.pid[2][j]); isi(st(ch[0] - 1500), st(ch[1] - 1500), st(1500 - ch[3]), 1000 + 1000 * jepit((ch[2] - cfg.fc.min_check) / (2000 - cfg.fc.min_check), 0, 1), ...f.sp, 1000 * f.gas, 100 * D.bat.V, 100 * D.bat.I, 100 * k.o[2])
-    isi(...f.sG.map(g => g[1].s[0]), ...D.acc.map(a => a / G * 2048), q[0] * s, q[1] * s, q[2] * s, ...f.d.map(d => 48 + 1999 * d)); for (let i = 0; i < 8; i++) isi(i < 4 ? this.d.servo(ch, i) : 1500); this.T.bingkai(v); if (this.i === 1) this.T.lambat(3)
+    isi(...f.sG.map(g => g[1].s[0]), ...D.acc.map(a => a / G * 2048), q[0] * s, q[1] * s, q[2] * s, ...f.d.map(d => 48 + 1999 * d)); for (let i = 0; i < 8; i++) isi(i < this.d.cfg.fc.servo.length ? this.d.servo(ch, i) : 1500); this.T.bingkai(v); if (this.i === 1) this.T.lambat(3)
   }
   get ada() { return !!this.T }
   berkas() { return { nama: `simulator-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.bbl`, isi: this.T?.isi ?? new Uint8Array() } }

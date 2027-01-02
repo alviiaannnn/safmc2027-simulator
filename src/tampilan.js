@@ -1,16 +1,17 @@
 // Semua yang terlihat dan terdengar: arena, payload, drone, lensa kamera FPV, dan bunyi motor. Sumbunya sama dengan fisika (z ke atas), jadi posisi dari Rapier dipakai apa adanya.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import CAD from './cad.json' with { type: 'json' }
+import CAD2 from './cad.json' with { type: 'json' }
+import CAD3 from './cad3.json' with { type: 'json' }
 import { TINGGI, TINGGI_JARING, WARNA_ISI, jarakRuas, isiZona } from './arena.js'
-import { KOTAK } from './dunia.js'
+import { KOTAK, SISI, geserMagnet } from './dunia.js'
 import { acak, arah, jepit, putar, DER } from './terbang.js'
 /** lebar dan tinggi layar, ketajaman kedua belahan gambar FPV, penghalus tepi, bayangan */
 export const MUTU = { rendah: [960, 540, 300, 0, false], sedang: [1280, 720, 400, 4, true], tinggi: [1600, 900, 520, 4, true] }
 const LED = { hijau: [.1, 1.5, .42], merah: [1.7, .1, .16], saji: [1.05, 1.02, .95] }
 const tekstur = (w, h, f, ulang) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (ulang) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...ulang) } return t }
 const kotak = (p, h, a = 0) => new THREE.BoxGeometry(2 * h[0], 2 * h[1], 2 * h[2]).rotateZ(a).translate(...p), tabung = (r, t, p, n = 20) => new THREE.CylinderGeometry(r, r, t, n).rotateX(Math.PI / 2).translate(...p)
-const lam = (color, x) => new THREE.MeshLambertMaterial({ color, ...x }), kilap = (color, x) => new THREE.MeshPhongMaterial({ color, shininess: 40, specular: 0x444444, ...x }), terang = (rgb, x) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb), ...x })
+const KAIN = { hijau: 0x18a84c, merah: 0xc41b2b }, lam = (color, x) => new THREE.MeshLambertMaterial({ color, ...x }), kilap = (color, x) => new THREE.MeshPhongMaterial({ color, shininess: 40, specular: 0x444444, ...x }), terang = (rgb, x) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb), ...x })
 const biner = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), padat = (b, skala) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(biner(b.v, Int16Array)).map(v => v / skala), 3)); g.setIndex(new THREE.BufferAttribute(biner(b.i, Uint16Array), 1)); return g }
 const jala = (g, m, bayang = false) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = bayang; return o }
 /** Tatakan bola, bentuknya sama dengan cetakan Tatakan_bola_91.stl: bibir depan 11 mm, samping 34, belakang 58 dan puncaknya sedikit menutup bola. Tiga permukaan terpisah (luar, bibir, mangkuk) supaya pinggirnya tetap tajam. */
@@ -29,7 +30,7 @@ export class Tampilan {
     this.cfg = cfg; const r = this.r = new THREE.WebGLRenderer({ canvas: kanvas, antialias: false, powerPreference: 'high-performance' }); r.shadowMap.type = THREE.PCFShadowMap; r.setPixelRatio(1); this.kanvas = kanvas
     const g = r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); this.gpu = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'tidak diketahui'
     // dua kamera 90 derajat bersisian, lalu digabung di shader menurut kalibrasi lensa asli
-    const K = cfg.kamera; this.badan = new THREE.Group(); this.badan.rotation.order = 'ZYX'; const rig = new THREE.Group(); rig.position.set(...K.posisi); rig.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0))); rig.rotateX(-K.tunduk * DER); this.badan.add(rig)
+    const K = cfg.kamera; this.badan = new THREE.Group(); this.badan.rotation.order = 'ZYX'; const rig = new THREE.Group(); this.rig = rig; rig.position.set(...K.posisi); rig.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0))); rig.rotateX(-K.tunduk * DER); this.badan.add(rig)
     const SM = 35 * DER, [lf, la, lb, lx, ly] = K.lensa; let dl = 0, lr = 0, tg = 0; for (let i = 0; i <= 96; i++) for (let j = 0; j <= 54; j++) { const px = i * 10 - lx, py = j * 10 - ly, r = Math.hypot(px, py) + 1e-6, s = r / lf, t = s * (1 + s * s * (la + lb * s * s)), dx = Math.abs(Math.sin(t) * px / r), dy = Math.abs(Math.sin(t) * py / r), dz = Math.cos(t), z = dx * Math.sin(SM) + dz * Math.cos(SM), x = (dx * Math.cos(SM) - dz * Math.sin(SM)) / z; dl = Math.max(dl, -x); lr = Math.max(lr, x); tg = Math.max(tg, dy / z) } this.bingkai = [dl + .01, lr + .01, tg + .01]
     this.mata = [1, -1].map(a => { const c = new THREE.PerspectiveCamera(), n = .02, [d, l, t] = this.bingkai; c.near = n; c.far = 70; c.projectionMatrix.makePerspective(...(a > 0 ? [-l * n, d * n] : [-d * n, l * n]), t * n, -t * n, n, 70); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.rotation.y = a * SM; rig.add(c); return c })
     this.luar = new THREE.PerspectiveCamera(55, 16 / 9, .05, 80); this.luar.up.set(0, 0, 1); this.atas = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 60); this.atas.up.set(0, 1, 0); this.orbit = { a: 0, e: .42, r: 1.35 }
@@ -41,6 +42,8 @@ export class Tampilan {
           vec3 q=vec3(${Math.cos(SM)}*d.x+a*${Math.sin(SM)}*d.z,d.y,${Math.cos(SM)}*d.z-a*${Math.sin(SM)}*d.x)/abs(${Math.cos(SM)}*d.z-a*${Math.sin(SM)}*d.x); vec2 k=vec2((q.x+(a<0.?B.y:B.x))/(B.x+B.y),q.y/B.z*.5+.5); c=a<0.?texture2D(kiri,k).rgb:texture2D(kanan,k).rgb; c*=1.-.45*dot(u-.5,u-.5); }
         c=1.-exp(-c*E*1.55); gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.); }` }); this.layar.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.lensa)); this.jejak = []; this.pajanan = 1; this.pasangMutu('sedang')
   }
+  /** Letak kamera menurut drone yang dipilih. */
+  pasangKamera() { this.rig.position.set(...this.cfg.kamera.posisi) }
   pasangMutu(m) { this.mutu = m; const [w, h, k, s, bayang] = MUTU[m], a = Math.round(k * (this.bingkai[0] + this.bingkai[1])), b = Math.round(k * 2 * this.bingkai[2]); this.r.setSize(w, h, false); this.T?.forEach(t => t.dispose()); this.T = [[a, b], [a, b], [w, h]].map(([x, y]) => new THREE.WebGLRenderTarget(x, y, { samples: s, type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat })); this.r.shadowMap.enabled = bayang; if (this.matahari) { this.matahari.castShadow = bayang; this.S.traverse(o => [o.material ?? []].flat().forEach(m => m.needsUpdate = true)) } }
 
   // ------------------------------------------------------------ arena
@@ -73,7 +76,7 @@ export class Tampilan {
     pita(A.pickup.flatMap(isiZona).flatMap(q => [-1, 1].map(s => bidang(q.x + .012 * r(), q.y + .012 * r(), .23, .048, q.arah + s * (.7 + .15 * r())))), 0x0c0c0d, { shininess: 90, specular: 0x999999 })
     pita(A.pickup.flatMap(z => bingkai([z.x - 1.05, z.y - 1.05, z.x + 1.05, z.y + 1.05], .025)), 0xd8d8d2, { transparent: true, opacity: .45 }); pita(bingkai(A.launchpad.map((v, i) => v + (i < 2 ? .06 : -.06)), .05), 0xe8c21a); const [px, py, ph] = A.mulai; pita([bidang(px, py - .22, .5, .05), bidang(px, py + .22, .5, .05), bidang(px, py, .05, .44)].map(g => g.translate(-px, -py, 0).rotateZ(ph).translate(px, py, 0)), 0xe8c21a)
     if (A.garis != null) { let p = x0; for (const [a, b] of [...A.dinding.filter(s => Math.abs(s[1] - A.garis) < .1 && Math.abs(s[3] - A.garis) < .1).map(s => [Math.min(s[0], s[2]), Math.max(s[0], s[2])]).sort((a, b) => a[0] - b[0]), [x1, x1]]) { if (a - p > .3) pita([bidang((p + a) / 2, A.garis, a - p, .05)], 0xd01820); p = Math.max(p, b) } }
-    // kotak drop: alas hitam, permukaan LED, sisi akrilik. Warna meja saji menurut pesanannya: merah minta bola, hijau minta kubus
+    // kotak drop: alas hitam, permukaan LED, sisi akrilik. Warna meja saji menurut pesanannya, lihat WARNA_ISI
     for (const k of A.drop) {
       const c = warna(k), z = KOTAK.alas, t = KOTAK.sisi, h = k.s / 2, sisi = (z, a, b) => mergeGeometries([[0, -h, h, a], [0, h, h, a], [-h, 0, a, h], [h, 0, a, h]].map(([x, y, u, v]) => kotak([x, y, z], [u, v, b]))), g = new THREE.Group(); g.position.set(k.x, k.y, 0); g.add(jala(kotak([0, 0, z / 2], [h, h, z / 2]), kilap(0x0d0d0e)))
       g.add(jala(new THREE.PlaneGeometry(k.s - .05, k.s - .05).translate(0, 0, z + .001), terang(c.map(v => k.minta ? v * 1.1 : v * 1.5 + .22))), jala(sisi(z + t / 2, .002, t / 2), terang(c.map(v => v * .55 + .1), { transparent: true, opacity: .2, depthWrite: false })), jala(sisi(z + t, .003, .002), terang(c.map(v => v * .8 + .15))))
@@ -99,21 +102,27 @@ export class Tampilan {
       else tambah([papan(.025, .089, -.032, .032, 0, .01), ...dua(.025, .089, .03, .032, .01, .02), papan(.087, .089, -.03, .03, .01, .02)], lam(0xe9ebec))
       return g
     }
-    if (!m.jenis) { const [a, b] = m.clip; tambah(kotak([.008, 0, (a + b) / 2], [.008, .0105, (b - a) / 2]), kilap(0x111112)); return g }                                     // clip: benda sendiri, bergerak di ujung leher plastiknya
+    if (!m.jenis) {                                              // clip: benda sendiri, bergerak di ujung leher plastiknya. Pelat baja yang meruncing ke rahangnya, jadi dari depan hanya mukanya yang hitam; ujung atasnya terbuka dan berisi leher kantong
+      const [a, b] = m.clip, U = t => new THREE.Shape([[t, .0105 - 1.2 * t], [t, 1.2 * t - .0105], [.016, t - .003], [.016, .003 - t]].map(p => new THREE.Vector2(...p))), pelat = U(0), isi = U(.0008), tegak = s => new THREE.ExtrudeGeometry(s, { depth: b - a, bevelEnabled: false }).translate(0, 0, a); pelat.holes.push(isi)
+      tambah(tegak(pelat), kilap(0x111112)); tambah(tegak(isi), lam(m.isi === 'beanbag' ? KAIN[m.warna] : 0xd4d8db)); return g
+    }
     const plastik = kilap(0xffffff, { transparent: true, opacity: .13, shininess: 90, specular: 0xffffff, depthWrite: false })
-    if (m.jenis === 'beanbag') tambah([lonjong([.064, 0, .05], [.051, .0155, .047]), lonjong([.017, 0, .024], [.018, .0165, .02]), lonjong([.058, 0, .082], [.036, .009, .025])], lam(hijau ? 0x18a84c : 0xc41b2b))          // kain lembut: menggembung di bawah clip, meruncing di atas
+    if (m.jenis === 'beanbag') tambah([lonjong([.064, 0, .05], [.051, .0155, .047]), lonjong([.017, 0, .024], [.018, .0165, .02]), lonjong([.058, 0, .082], [.036, .009, .025])], lam(KAIN[m.warna]))          // kain lembut: menggembung di bawah clip, meruncing di atas
     else if (m.jenis === 'bola') { tambah(lonjong([.074, 0, .0465], [.0445, .0445, .0445]), lam(0xd0142c)); g.add(jala(mergeGeometries([new THREE.IcosahedronGeometry(.0475, 2).translate(.074, 0, .0485), kotak([.024, 0, .078], [.012, .008, .018]).toNonIndexed()]), plastik)) }
     else { tambah(kotak([.0563, 0, .0405], [.0285, .0285, .0295]), lam(0xd0142c)); g.add(jala(kotak([.0563, 0, .042], [.0302, .0292, .0315]), plastik)) }
     return g
   }
   buatDrone() {
-    const B = this.badan; for (const o of [...B.children]) if (o !== this.mata[0].parent) B.remove(o); const kelompok = {}, tambah = (o, g = 'diam') => { (kelompok[g] ??= new THREE.Group()).add(o) }, M = this.cfg.magnet
-    for (const b of CAD) { tambah(jala(padat(b, 1e4), kilap(b.w, { flatShading: true, shininess: 25 }), true), b.g.startsWith('tongkat') ? 'diam' : b.g) }
-    for (const s of [1, -1]) tambah(jala(kotak([M.x - .005, s * M.y, M.z], [.005, .01, .005]), kilap(0xc8ccd0, { shininess: 120, specular: 0xffffff }), true), s > 0 ? 'rak-kiri' : 'rak-kanan')
-    const karbon = kilap(0x17181a, { specular: 0x666666 }), hitam = kilap(0x101113); tambah(jala(mergeGeometries([kotak([0, 0, .008], [.15, .009, .003], .842), kotak([0, 0, .008], [.15, .009, .003], -.842), kotak([-.0135, 0, .006], [.0815, .023, .0015]), kotak([-.0135, 0, .038], [.0815, .023, .0012]), kotak([.057, .0125, .022], [.011, .0015, .015]), kotak([.057, -.0125, .022], [.011, .0015, .015])]), karbon, true)); tambah(jala(mergeGeometries([kotak([0, 0, .02], [.02, .02, .008]), kotak([-.055, 0, .021], [.018, .016, .009])]), hitam, true)); tambah(jala(kotak([-.01, 0, .067], [.036, .032, .0215]), kilap(0x2a5fb0), true)); tambah(jala(mergeGeometries([kotak([-.01, 0, .067], [.0065, .0325, .022]), kotak([.058, 0, .0263], [.0095, .0095, .0095])]), hitam)); tambah(jala(mergeGeometries([.03, -.03].map(y => tabung(.0018, .07, [-.095, y, .06], 6))), hitam))
+    const B = this.badan; for (const o of [...B.children]) if (o !== this.mata[0].parent) B.remove(o); const kelompok = {}, tambah = (o, g = 'diam') => { (kelompok[g] ??= new THREE.Group()).add(o) }, M = this.cfg.magnet, tiga = this.cfg.bay === 3, atas = this.cfg.motor.posisi[0][2] - .036          // atas: rangka drone 3 payload lebih tinggi
+    for (const b of tiga ? CAD3 : CAD2) { tambah(jala(padat(b, 1e4), kilap(b.w, { flatShading: true, shininess: 25 }), true), b.g.startsWith('tongkat') ? 'diam' : b.g) }
+    if (!tiga) for (const s of [1, -1]) tambah(jala(kotak([M.x - .005, s * M.y, M.z], [.005, .01, .005]), kilap(0xc8ccd0, { shininess: 120, specular: 0xffffff }), true), s > 0 ? 'rak-kiri' : 'rak-kanan')
+    const karbon = kilap(0x17181a, { specular: 0x666666 }), hitam = kilap(0x101113); const diAtas = o => { o.position.z = atas; tambah(o) }
+    diAtas(jala(mergeGeometries([kotak([0, 0, .008], [.15, .009, .003], .842), kotak([0, 0, .008], [.15, .009, .003], -.842), kotak([-.0135, 0, .006], [.0815, .023, .0015]), kotak([-.0135, 0, .038], [.0815, .023, .0012]), kotak([.057, .0125, .022], [.011, .0015, .015]), kotak([.057, -.0125, .022], [.011, .0015, .015])]), karbon, true)); diAtas(jala(mergeGeometries([kotak([0, 0, .02], [.02, .02, .008]), kotak([-.055, 0, .021], [.018, .016, .009])]), hitam, true)); diAtas(jala(kotak([-.01, 0, .067], [.036, .032, .0215]), kilap(0x2a5fb0), true)); diAtas(jala(mergeGeometries([kotak([-.01, 0, .067], [.0065, .0325, .022]), kotak([.058, 0, .0263], [.0095, .0095, .0095])]), hitam)); diAtas(jala(mergeGeometries([.03, -.03].map(y => tabung(.0018, .07, [-.095, y, .06], 6))), hitam))
     this.baling = this.cfg.motor.posisi.map((p, i) => { tambah(jala(mergeGeometries([tabung(.0175, .02, [p[0], p[1], p[2] - .016]), tabung(.004, .012, [p[0], p[1], p[2] + .004], 10)]), kilap(0x232427, { specular: 0x999999 }), true)); const g = new THREE.Group(), bilah = jala(mergeGeometries([0, 1, 2].map(n => { const b = new THREE.BoxGeometry(.076, .017, .0016, 4, 1, 1), a = b.attributes.position; for (let j = 0; j < a.count; j++) { const t = a.getX(j) / .076 + .5, y = a.getY(j) * (1.15 - .75 * t * t), s = Math.sign([1, -1, -1, 1][i]) * (.55 - .3 * t); a.setXYZ(j, a.getX(j) + .05, y, a.getZ(j) + y * s) } return b.rotateZ(n * 2 * Math.PI / 3) })), kilap(0xc01624, { transparent: true })), cakram = new THREE.Mesh(new THREE.CircleGeometry(this.cfg.motor.jari, 36), new THREE.MeshBasicMaterial({ color: 0xb01c2a, transparent: true, opacity: .055, side: 2, depthWrite: false })); bilah.castShadow = true; g.position.set(...p); g.add(bilah, cakram); B.add(g); return { g, bilah, cakram, a: i } })
-    this.roda = ['kiri', 'kanan'].map(s => { const g = new THREE.Group(), k = kelompok['roda-' + s]; k.position.set(.0495, 0, .0921); g.position.set(-.0495, 0, -.0921); g.add(k); B.add(g); delete kelompok['roda-' + s]; return g }); this.gigi = ['kiri', 'kanan'].map(s => { const g = new THREE.Group(), k = kelompok['gigi-' + s]; k.position.set(.0589, 0, .0302); g.position.set(-.0589, 0, -.0302); g.add(k); B.add(g); delete kelompok['gigi-' + s]; return g })
-    this.rak = [kelompok['rak-kiri'], kelompok['rak-kanan']]; for (const g of Object.values(kelompok)) B.add(g)
+    /** Bagian yang berputar pada poros di (x, z). */
+    const engsel = (nama, x, z) => { const g = new THREE.Group(), k = kelompok[nama]; k.position.set(-x, 0, -z); g.position.set(x, 0, z); g.add(k); B.add(g); delete kelompok[nama]; return g }, sisi = SISI.slice(0, this.cfg.bay)
+    this.roda = ['kiri', 'kanan'].map(s => engsel('roda-' + s, -.0495, -.0921)); this.gigi = tiga ? [] : sisi.map(s => engsel('gigi-' + s, -.0589, -.0302)); this.lengan = tiga ? sisi.map(s => engsel('lengan-' + s, -.0537, -.0378)) : []
+    this.rak = tiga ? [] : sisi.map(s => kelompok['rak-' + s]); for (const g of Object.values(kelompok)) B.add(g)
   }
 
   // ------------------------------------------------------------ tiap gambar
@@ -121,7 +130,7 @@ export class Tampilan {
     const { S, r, badan: B } = this, o = w.k.o, q = w.k.q, t = performance.now(), J = this.jejak; J.push([t, o, q]); while (J.length > 2 && t - J[1][0] >= tunda) J.shift(); const [, po, pq] = tunda ? J[0] : J[J.length - 1]      // ponytail: tundaan video hanya menunda letak drone, bukan payload yang bergerak
     B.position.set(...po); B.quaternion.set(...pq)
     for (let i = 0; i < 4; i++) { const b = this.baling[i], n = w.D.w[i]; b.a += (n > 260 ? 2.4 + 1.7 * Math.random() : n * dt) * (i === 0 || i === 3 ? -1 : 1); b.bilah.rotation.z = b.a; b.bilah.material.opacity = n > 260 ? .2 : 1; b.cakram.visible = n > 200; const u = w.D.utuh[i]; b.bilah.scale.setScalar(u < 1 ? .55 : 1); b.cakram.scale.setScalar(u < 1 ? .55 : 1) }
-    for (const s of [0, 1]) { this.roda[s].rotation.y += w.vr[s] / .0175 * dt; this.rak[s].position.x = -this.cfg.magnet.tarik * w.tarik[s]; this.gigi[s].rotation.y = -this.cfg.magnet.tarik * w.tarik[s] / .0125 }
+    for (const s of [0, 1]) this.roda[s].rotation.y += w.vr[s] / .0175 * dt; w.tarik.forEach((t, s) => { if (this.lengan[s]) return this.lengan[s].rotation.y = -t * Math.PI / 2; const [x] = geserMagnet(this.cfg.magnet, t); this.rak[s].position.x = x; this.gigi[s].rotation.y = x / .0125 })
     const benda = [...w.muat, ...w.muat.map(m => m.jepit), ...w.tatakan]; for (const [m, g] of this.muatan) if (!benda.includes(m)) { S.remove(g); this.muatan.delete(m) } for (const m of benda) { let g = this.muatan.get(m); if (!g) this.muatan.set(m, g = this.payload(m)); if (m.B.isSleeping() && g.userData.diam) continue; g.position.copy(m.B.translation()); g.quaternion.copy(m.B.rotation()); g.userData.diam = m.B.isSleeping() }
     const L = this.matahari; L.target.position.set(...po); L.position.copy(L.target.position).add(this.arahLampu); this.sasaran.visible = !!sasaran; if (sasaran) this.sasaran.position.set(sasaran.x, sasaran.y, 0); this.penanda.visible = mode === 'atas'; this.gedung.visible = mode !== 'atas'
     const f = this.lensa.uniforms; r.shadowMap.autoUpdate = true; f.datar.value = mode === 'fpv' ? 0 : 1; let E = 1

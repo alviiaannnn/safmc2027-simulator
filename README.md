@@ -6,19 +6,46 @@ Latihan terbang, mengambil payload dengan roda, dan drop di labirin, memakai rad
 
 ## Pasang di laptop
 
-Kurang dari satu menit. Butuh Chrome atau Edge; tidak ada program yang dipasang.
+Ada dua cara. Pilih menurut kebutuhan:
 
-1. **[Unduh SIMULATOR.html](https://github.com/alviiaannnn/safmc2027-simulator/releases/latest/download/SIMULATOR.html)** (3,6 MB).
+| | **A. Simulator saja** | **B. Simulator + pickup otonom** |
+|---|---|---|
+| Untuk | melatih terbang, pickup manual, dan drop | semua itu, dan drone mengambil payload sendiri saat **T** ditekan |
+| Yang diunduh | satu berkas, 3,9 MB | dua ZIP |
+| Yang dipasang | tidak ada | Python dan paketnya, otomatis, sekitar 5 menit |
+| Laptop | apa saja yang punya Chrome atau Edge | Windows 10 atau 11 64-bit, dengan Chrome atau Edge |
+
+### A. Simulator saja
+
+1. **[Unduh SIMULATOR.html](https://github.com/alviiaannnn/safmc2027-simulator/releases/latest/download/SIMULATOR.html)**.
 2. Buka folder Unduhan (Downloads), lalu klik dua kali `SIMULATOR.html`.
 3. Kalau yang terbuka bukan Chrome atau Edge: klik kanan berkasnya, pilih **Buka dengan**, lalu **Google Chrome**.
-4. Menu simulator muncul. Pilih latihan, lalu tekan **Terbang**. Tanpa radio pun bisa, lihat [tombol keyboard](#tanpa-radio).
+4. Pilih latihan, lalu tekan **Terbang**. Tanpa radio pun bisa, lihat [tombol keyboard](#tanpa-radio).
 
 Sesudah terunduh, simulator jalan tanpa internet. Berkasnya boleh dipindah, disalin ke flashdisk, atau dikirim lewat WhatsApp.
 
-- **Memperbarui:** unduh lagi lewat link yang sama. Setelan radio, angka drone, dan nilai tidak hilang selama laptop dan browsernya sama.
-- **Lewat Code → Download ZIP:** bisa juga. Ekstrak dulu, lalu klik dua kali `SIMULATOR.html` di dalamnya.
-- **Tanpa mengunduh:** buka <https://claude.ai/artifact/B2ppG5xLd2d5tzwq1GNbD4>. Isinya sama. Di sana browser bisa melarang radio; kalau begitu pakai keyboard, atau unduh berkasnya. Log dari link tersimpan sebagai `.txt`, dan halaman Log bisa membacanya.
-- **Laptop yang cukup:** Core i3 generasi 11 tanpa kartu grafis tambahan sudah 60 gambar per detik. Baru dicoba di Windows 11.
+### B. Simulator + pickup otonom
+
+1. Unduh kedua ZIP ini: **[simulator](https://github.com/alviiaannnn/safmc2027-simulator/archive/refs/heads/main.zip)** dan **[program pickup](https://github.com/alviiaannnn/safmc2027-pickup/archive/refs/heads/main.zip)**.
+2. Ekstrak **keduanya ke tempat yang sama**: klik kanan tiap ZIP, pilih **Ekstrak Semua** (Extract All), lalu **Ekstrak**. Nama foldernya jangan diganti.
+3. Buka folder `safmc2027-simulator-main`, lalu klik dua kali **`MULAI-SIMULATOR.bat`**. Bila Windows bertanya, pilih *More info → Run anyway*.
+4. Pertama kali, Python dan paketnya dipasang dulu. Butuh internet, sekitar 5 menit, cukup sekali per laptop. Sesudah itu simulatornya terbuka sendiri di browser, dan berikutnya tanpa internet.
+5. Periksa: di halaman Terbang harus tertulis **Tersambung ke program pickup**. Cara memakainya ada di [Payload diambil program pickup](#payload-diambil-program-pickup).
+
+Jendela hitam yang muncul adalah program pickup. Biarkan terbuka selama latihan, dan tutup untuk berhenti.
+
+**Untuk drone asli**, pakai `jalankan.bat` di folder program pickup, bukan berkas ini. Langkahnya ada di [README program pickup](https://github.com/alviiaannnn/safmc2027-pickup#readme).
+
+### Memperbarui
+
+- **Cara A:** unduh lagi lewat link yang sama. Setelan radio, angka drone, dan nilai tidak hilang selama laptop dan browsernya sama.
+- **Cara B:** hapus kedua folder lama, lalu ulangi langkah B dari awal. Selalu perbarui **keduanya bersamaan**. Kalau folder program pickup yang lama juga dipakai untuk drone asli, baca dulu [cara memperbaruinya](https://github.com/alviiaannnn/safmc2027-pickup#memperbarui-dari-versi-sebelumnya).
+- Setelan radio dan nilai di cara A dan B terpisah, jadi radio diatur sekali di masing-masing.
+- Kalau alamat di browser bukan `127.0.0.1:8080` melainkan 8081 atau lebih, program lain sedang memakai 8080. Simulator tetap jalan, tetapi setelan radio tersimpan per alamat, jadi bisa terlihat kosong di sana.
+
+**Tanpa mengunduh:** buka <https://claude.ai/artifact/B2ppG5xLd2d5tzwq1GNbD4>. Versinya lebih lama daripada berkas unduhan, belum ada drone 3 payload, dan browser bisa melarang radio di sana. Log dari link tersimpan sebagai `.txt`, dan halaman Log bisa membacanya.
+
+**Laptop yang cukup:** Core i3 generasi 11 tanpa kartu grafis tambahan sudah 60 gambar per detik. Baru dicoba di Windows 11.
 
 ## Sambungkan radio
 
@@ -36,15 +63,23 @@ Urutan kanalnya sudah mengikuti dump Betaflight tim:
 | CH5 | arm |
 | CH6, CH7 | roda maju mundur (servo 1), roda belok (servo 2) |
 | CH8, CH9 | magnet kiri, magnet kanan |
+| CH10 | saklar trainer, hanya terpakai bila [program pickup](#payload-diambil-program-pickup) tersambung |
+| CH11 | magnet tengah, hanya di [drone 3 payload](#ganti-drone) |
 
 - Mengganti fungsi satu kanal: di halaman **Radio**, gerakkan stik atau saklarnya. Baris kanalnya menyala, lalu pilih fungsinya. Kalau fungsi itu sudah dipakai kanal lain, keduanya bertukar.
-- Saklar yang tersisa bisa dipakai untuk **ganti kamera, ulang dari awal, ganti baterai di pantry**, atau **jeda**. Satu saklar juga bisa melepas **dua magnet sekaligus**.
+- Saklar yang tersisa bisa dipakai untuk **ganti kamera, ulang dari awal, ganti baterai di pantry**, atau **jeda**. Satu saklar juga bisa melepas **semua magnet sekaligus**.
 - Pengaturan ini hanya berlaku di simulator. Radio dan Betaflight tidak berubah.
 - Semua urutannya salah: tekan **Kenali stik satu per satu**, lalu ikuti sembilan langkahnya.
 - Arahnya terbalik, atau magnet lepas saat saklar di posisi menahan: centang **Balik**.
 - Servo 1 ternyata roda kiri dan servo 2 roda kanan: ganti **Isi servo roda** di halaman Drone.
 
 Supaya radio tidak memancar sama sekali, gandakan model drone di radio, beri nama SIM, lalu matikan **Internal RF** dan **External RF** di salinan itu.
+
+## Ganti drone
+
+Di halaman **Drone**, pilih **2 payload** atau **3 payload**. Pilihannya diingat, dan tiap drone menyimpan ubahan angkanya sendiri. Kalau [program pickup](#payload-diambil-program-pickup) tersambung, sistem otonomnya ikut berganti.
+
+Drone 3 payload punya bay tengah: CH11 di radio, **F** di keyboard. Bentuk mekanismenya dari CAD, tetapi beratnya (1,35 kg) masih perkiraan. Timbang drone jadinya, lalu isi di halaman yang sama.
 
 ## Tanpa radio
 
@@ -56,18 +91,21 @@ Supaya radio tidak memancar sama sekali, gandakan model drone di radio, beri nam
 | Panah | maju, mundur, geser |
 | I K J L | roda maju, mundur, belok. Di lantai motor ikut mati supaya roda tidak selip |
 | Q E | lepas atau tahan magnet kiri, kanan |
+| F | lepas atau tahan magnet tengah, di drone 3 payload |
 | C | ganti kamera: FPV, luar, atas. Di mode Kejutan hanya FPV |
 | R | ulang dari awal |
 | B | ganti baterai di pantry |
 | Esc | jeda, dan simpan log penerbangan |
+| T, X | bila program pickup tersambung: ambil payload yang diminta misi, batal |
 
 Tiap tombol sama dengan stik yang didorong penuh. Panah memiringkan drone 30°, A dan D memutar 350° tiap detik.
 
 - Panah ditahan 1 detik: drone melaju 3,7 m/s, lalu berhenti sekitar 2,4 m sesudah tombol dilepas.
 - Panah diketuk: drone bergeser sekitar 3 cm.
+- W dari lantai: 0,2 detik sampai setinggi 0,8 m, 0,5 detik 1,6 m. Mulai 0,6 detik drone melewati dinding.
 - Di labirin, tekan sebentar lalu lepas.
 
-Keyboard dibantu autopilot: saat tombol dilepas drone mengerem sendiri, dan W berhenti menaikkan drone sebelum setinggi dinding. Dengan radio, bantuan itu tidak ada. Jadi keyboard cocok untuk mengenal misi, bukan untuk melatih stik.
+Keyboard dibantu autopilot: saat tombol dilepas, drone mengerem sendiri dan menahan tingginya. Dengan radio, bantuan itu tidak ada. Jadi keyboard cocok untuk mengenal misi, bukan untuk melatih stik.
 
 ## Yang bisa dilatih
 
@@ -75,7 +113,7 @@ Keyboard dibantu autopilot: saat tombol dilepas drone mengerem sendiri, dan W be
 - **Misi 15 menit** dengan wasit dan poin menurut buku aturan 2027.
 - **Delapan latihan pendek** dengan nilai 0 sampai 100: melayang dan mendarat, mengambil dua beanbag, mengambil dua kubus, mengambil dua bola, drop ke kotak 1,4 m dan 0,7 m, drop satu sisi, rute labirin, pulang dengan baterai hampir habis.
 
-Arena: buku aturan 2027, acak, arena 1 dan 2 dari rekaman 2026, atau denah baru dari `peta-labirin/peta.py` lewat "pilih berkas denah JSON".
+Arena: buku aturan 2027, acak, arena 1 dan 2 dari rekaman 2026, atau denah baru dari `peta-labirin/peta.py` lewat "pilih berkas denah JSON". Mau berganti sendiri tiap terbang? Lihat [Kejutan](#kejutan-pilih-yang-diacak).
 
 Untuk merasakan drone yang melemah, geser **Baterai saat mulai** ke 5 sampai 10%.
 
@@ -83,20 +121,24 @@ Untuk merasakan drone yang melemah, geser **Baterai saat mulai** ke 5 sampai 10%
 
 Tiap meja saji minta **satu** payload, bola atau kubus. Nilai penuhnya 36 poin: 12 dari beanbag dan 4 dari tiap meja. Misi berakhir begitu keenam meja terisi, seperti di babak gugur (buku aturan halaman 13), jadi sisa beanbag harus masuk sebelum meja terakhir.
 
-Di bawah **Misi 15 menit** ada dua pilihan. Pesanannya diacak lagi setiap kali terbang.
+Di bawah **Misi 15 menit** ada dua pilihan:
 
 - **Diberi tahu di awal.** Sebelum terbang muncul daftar yang harus diambil dan mejanya. Jam baru berjalan sesudah **Mulai** ditekan. Di lomba juga begitu: pesanan diumumkan di awal tiap ronde (buku aturan halaman 12).
 - **Lihat dulu di ujung labirin.** Pilot harus terbang ke meja saji dan membacanya lewat kamera, dari jarak 4 m atau lebih dekat. Sebelum terbaca, di layar tertulis "?" dan kamera lain terkunci.
 
-Warna meja saji: **merah dengan lingkaran untuk bola, hijau dengan kotak untuk kubus.** Warna itu tidak sama artinya dengan warna beanbag: beanbag hijau membuka satu **bola**, beanbag merah membuka satu **kubus**. Untuk menukar warna meja, ubah satu baris `WARNA_ISI` di `src/arena.js`.
+Warna meja saji: **hijau dengan lingkaran untuk bola, merah dengan kotak untuk kubus.** Warnanya sama dengan beanbag yang harus masuk dulu: satu beanbag hijau membuka satu **bola**, satu beanbag merah membuka satu **kubus** (buku aturan halaman 10 dan 12). Warna mejanya sendiri tidak disebut di buku aturan. Untuk menukar warna meja, ubah satu baris `WARNA_ISI` di `src/arena.js`.
 
 ### Tinggi terbang
 
-Drone tidak boleh lebih tinggi dari dinding (1,9 m), di mana pun di arena.
+Tinggi drone tidak dibatasi. Dinding arena 1,9 m, dan melewatinya boleh, tetapi dihitung:
 
 - Kurang dari 15 cm lagi: layar memperingatkan.
-- Melewatinya saat misi: tercatat sebagai pelanggaran.
-- Melewatinya saat latihan pendek: nilai dikurangi 10 tiap kali.
+- Pertama dan kedua kali: layar menyebut hitungannya, dan misi berjalan terus. Poin dan nilai tidak berkurang.
+- Ketiga kali: misi atau latihan pendek berhenti dan **wajib diulang**. Hasilnya tidak dicatat.
+
+Terus berada di atas dinding dihitung satu kali. Hitungannya bertambah lagi sesudah drone turun 10 cm di bawah tinggi dinding, lalu naik melewatinya. Latihan bebas tidak menghitung.
+
+Di lomba tidak ada jatah seperti ini. Drone tidak boleh terbang di atas dinding (buku aturan 3.3.3 nomor 5), dan sejak kali pertama hukumannya terserah wasit, bisa didiskualifikasi (halaman 22).
 
 ### Mengambil payload
 
@@ -111,18 +153,33 @@ Kubus yang meleset lebih dari 20 mm ke arah tengah drone tertahan sekat tengah, 
 
 ### Payload diambil program pickup
 
-Simulator bisa disambungkan ke [program pickup semi-otonom](https://github.com/alviiaannnn/safmc2027-pickup). Pilot terbang dan mendarat, lalu program itu yang mengemudikan roda sampai payload menempel. Pasang programnya, lalu ikuti [langkahnya di sana](https://github.com/alviiaannnn/safmc2027-pickup#latihan-bersama-simulator-pilot). Dibuka langsung atau lewat link, simulator jalan seperti biasa tanpa program itu.
+Simulator bisa disambungkan ke [program pickup semi-otonom](https://github.com/alviiaannnn/safmc2027-pickup). Pilot terbang dan mendarat, lalu menekan **T** atau menyalakan saklar trainer di radio. Selebihnya dikerjakan program itu:
 
-### Kejutan: labirin dan drop yang tidak diberitahukan
+- **Misinya tersusun dari kombinasi enam meja saji.** Beanbag sewarna diambil dulu, dilanjutkan kubus atau bolanya, sampai semua meja selesai. Begitu payload dilepas di udara, misinya maju sendiri ke tahap berikutnya.
+- **Pilot diperingatkan bila salah tempat.** Kalau yang terlihat di depan drone bukan yang diminta misi, drone tidak bergerak.
+- **Kombinasinya bisa diketik sendiri** di arahan misi, sebelum menekan **Mulai**. Meja di arena ikut berubah, letaknya tetap. Kombinasi itu dipakai terus sampai diganti, juga kalau diketik di halaman **Pickup** di menu. Kalau **Kejutan** mengacak meja saji, ketikan hanya berlaku untuk misi itu, dan misi berikutnya diundi lagi.
 
-Centang **Kejutan** di halaman Terbang. Berlaku untuk latihan bebas, misi, rute labirin, dan drop ke kotak.
+Halaman **Pickup** muncul di menu bila programnya tersambung. Keduanya dibuka bersama lewat `MULAI-SIMULATOR.bat`, lihat [cara memasangnya](#b-simulator--pickup-otonom). Cara memakainya ada [di sana](https://github.com/alviiaannnn/safmc2027-pickup#latihan-bersama-simulator-pilot). Dibuka langsung atau lewat link, simulator jalan seperti biasa tanpa program itu.
 
-- Setiap kali **Terbang** ditekan, bentuk labirin, letak kotak drop dan meja, serta pesanan tiap meja diacak lagi.
-- Pilot tidak diberi tahu. Di menu tidak ada petanya, dan saat terbang hanya ada kamera FPV.
-- Selama pilihan pesanan meja belum pernah disentuh, mode ini memakai **Lihat dulu di ujung labirin**.
-- Di latihan drop, isi bay disebut saat mulai karena tidak terlihat dari kamera. Kotak yang cocok dicari sendiri.
-- Sesudah selesai, petanya terbuka bersama jalur yang baru diterbangi. Untuk berhenti lebih awal, tekan Esc, lalu **Selesai, buka peta**. Labirin yang sama bisa diulang.
+### Kejutan: pilih yang diacak
+
+Tanpa **Kejutan** tidak ada yang diacak. Centang di halaman Terbang, lalu pilih apa saja yang baru setiap kali **Terbang** ditekan. Ketiganya berdiri sendiri, jadi boleh satu, dua, atau semuanya:
+
+| Pilihan | Dicentang | Tidak dicentang |
+|---|---|---|
+| **Arena** | Labirin baru | Arena yang dipilih di daftar |
+| **Kotak drop** | Kotak hijau dan merah pindah di dalam daerahnya. Es krim dan oven bisa bertukar sisi, bersama bola dan kubusnya | Tempatnya tetap |
+| **Meja saji** | Keenam meja pindah di dalam daerahnya: berjajar, bergerombol, atau terpencar. Pesanannya diundi, dan ke-64 kombinasinya sama seringnya muncul | Tempatnya tetap, dan pesanannya sama seperti misi terakhir |
+
+- Kalau labirinnya baru, kotak dan meja yang tidak dicentang ada di tempatnya menurut buku aturan.
+- Pilot tidak diberi tahu. Yang diacak tidak tampak di **Lihat peta**, dan saat terbang hanya ada kamera FPV.
+- Selama pilihan pesanan meja belum pernah disentuh, misi yang meja sajinya diacak memakai **Lihat dulu di ujung labirin**.
+- Sesudah selesai, petanya terbuka bersama jalur yang baru diterbangi. Untuk berhenti lebih awal, tekan Esc, lalu **Selesai, buka peta**. **Ulangi yang ini** menerbangi letak yang sama.
 - Nilainya dicatat terpisah dari latihan biasa.
+
+Berlaku untuk latihan bebas, misi, rute labirin, dan drop ke kotak. Latihan drop tidak punya pilihan: isi bay dan letak kotaknya berganti sekaligus, dan isi baynya disebut saat mulai karena tidak terlihat dari kamera. Di arena rekaman 2026 kotaknya tetap di tempat, yang bertukar warnanya.
+
+Di lomba, denah buku aturan hanya ilustrasi yang bisa berubah (halaman 11), dan kombinasi meja berganti tiap ronde (halaman 12).
 
 ## Menyamakan dengan drone asli
 
@@ -150,8 +207,13 @@ Setelan radio, angka drone, dan catatan nilai tersimpan di laptop masing-masing.
 | "Simulator tidak bisa mulai" | Perbarui Chrome atau Edge, dan nyalakan akselerasi grafis di setelan browser |
 | Radio belum terbaca | Gerakkan stik sesudah halaman terbuka. Ganti kabel; kabel yang hanya untuk mengisi daya tidak bisa. Pilih lagi USB Joystick di radio |
 | Radio dilarang di halaman dari link | Buka `SIMULATOR.html` langsung dari laptop |
+| `MULAI-SIMULATOR.bat`: "Program pickup tidak ada di sebelah folder ini" | Ekstrak ZIP program pickup ke tempat yang sama, dan jangan ganti nama foldernya |
+| `MULAI-SIMULATOR.bat`: pemasangan gagal | Periksa internet, lalu klik dua kali lagi. Kalau Python yang gagal, pasang Python 3.11 64-bit dari python.org dulu |
+| "Pickup otonom tidak aktif" | `SIMULATOR.html` dibuka langsung. Tutup, lalu buka lewat `MULAI-SIMULATOR.bat` |
+| "Program pickup tidak menjawab" | Jendela hitamnya tertutup. Klik dua kali `MULAI-SIMULATOR.bat` lagi |
 | Tidak bisa arm | Alasannya tertulis di layar. Biasanya gas belum di bawah, atau saklar arm sudah menyala sejak awal |
 | Gambar patah-patah | Halaman Layar, mutu Rendah. Sambungkan pengisi daya laptop dan tutup program lain |
+| "Simulator berhenti" | Tekan Ulangi. Kalau muncul lagi, muat ulang halamannya dengan F5 |
 | Log tidak bisa dipakai | Ambil dengan Save Flash to File di tab Blackbox Betaflight, bukan dari tab CLI |
 
 ## Untuk yang mengembangkan
@@ -159,9 +221,11 @@ Setelan radio, angka drone, dan catatan nilai tersimpan di laptop masing-masing.
 | Berkas | Isinya |
 |---|---|
 | `drone.json` | semua angka drone, dengan asal tiap angka |
+| `src/drone3.json`, `src/cad3.json` | angka drone 3 payload yang berbeda dari `drone.json`, dan bentuknya dari CAD |
 | `src/` | kode; `terbang.js` = motor, baterai, Betaflight; `dunia.js` = roda, magnet, payload; `sambungan.js` = sambungan ke program pickup dan program pemetaan labirin |
+| `MULAI-SIMULATOR.bat` | membuka simulator bersama program pickup |
 | `buat.mjs` | membuat `SIMULATOR.html` |
-| `uji.mjs` | semua pemeriksaan otomatis, sekitar 4 menit; butuh Windows dan Chrome. Bagian `sambungan` dilewati bila program pickup tidak ada di folder sebelah bernama `semi-otonom-drone` |
+| `uji.mjs` | semua pemeriksaan otomatis, sekitar 12 menit; butuh Windows dan Chrome. Bagian `sistem`, `sambungan`, dan `ronda` dilewati bila program pickup tidak ada di folder sebelah bernama `semi-otonom-drone` |
 | `alat/` | pembuat tabel magnet dan bentuk CAD; hasilnya sudah ada di `src/`. `magnet.py` membutuhkan [safmc2027-pickup](https://github.com/alviiaannnn/safmc2027-pickup) di folder sebelah bernama `semi-otonom-drone` |
 
 Butuh [Node](https://nodejs.org) 22. Sekali saja: `npm install`. Sesudah mengubah sesuatu:

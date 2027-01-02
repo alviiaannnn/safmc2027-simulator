@@ -1,0 +1,21 @@
+{
+  "bay": 3,
+  "berat": {
+    "_": "Yang berbeda dari drone.json pada drone 3 payload (pickup-safmc-2027-tiga-payload.step). PERKIRAAN, belum ditimbang: mekanismenya dihitung dari volume cetakan di STEP (PLA padat), 3 servo ES08MA II, 3 magnet, 2 motor N20, baut, dan kabel. Rangka drone dianggap sama dan 12,6 mm lebih tinggi, menurut tebal dudukannya; letak maju-mundurnya dianggap sama dengan v19",
+    "total": 1.35,
+    "bagian": [
+      ["baterai", 0.45, [-0.01, 0, 0.0796], [0.072, 0.064, 0.043]],
+      ["motor 1", 0.058, [-0.1, -0.112, 0.0346], [0.03, 0.03, 0.03]],
+      ["motor 2", 0.058, [0.1, -0.112, 0.0346], [0.03, 0.03, 0.03]],
+      ["motor 3", 0.058, [-0.1, 0.112, 0.0346], [0.03, 0.03, 0.03]],
+      ["motor 4", 0.058, [0.1, 0.112, 0.0346], [0.03, 0.03, 0.03]],
+      ["rangka, FC, ESC, Vista", 0.29, [0, 0, 0.0266], [0.2, 0.12, 0.04]],
+      ["mekanisme 3 payload", 0.378, [-0.022, 0, -0.03], [0.12, 0.28, 0.09]]
+    ]
+  },
+  "motor": { "posisi": [[-0.1, -0.112, 0.0486], [0.1, -0.112, 0.0486], [-0.1, 0.112, 0.0486], [0.1, 0.112, 0.0486]] },
+  "roda": { "penopang": [0.054, 0.0541], "depan": 0.01 },
+  "magnet": { "x": -0.0304, "y": 0.104, "z": -0.0377, "lengan": 0.0183 },
+  "kamera": { "posisi": [0.0725, 0, 0.0389] },
+  "fc": { "servo": [[1100, 1900, 1500, 6], [1100, 1900, 1500, 7], [1000, 2000, 1500, 8], [1000, 2000, 1500, 9], [1000, 2000, 1500, 11]] }
+}

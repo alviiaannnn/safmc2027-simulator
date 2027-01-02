@@ -156,12 +156,12 @@ export class Pembantu {
     return [1500 + 500 * stikSudut(this.s, 0, rol), 1500 + 500 * stikSudut(this.s, 1, pit), 1050 + 950 * jepit(gas, .02, 1), 1500 - 500 * stikLaju(this.s, 2, y)]
   }
   /** Keyboard: tombol yang ditekan sama dengan stik penuh, dicapai dalam 0,2 detik seperti jempol. Yang dilepas dipegang pembantu: mengerem sampai diam dan menahan tinggi.
-   *  maju, kiri, naik, putar: -1, 0, atau 1. sisa: meter sampai batas atas, dasar: meter di atas lantai; naik dan turun melambat sendiri di dekat keduanya. */
-  tombol(dt, k, { maju, kiri, naik, putar: belok, sisa, dasar }) {
+   *  maju, kiri, naik, putar: -1, 0, atau 1. dasar: meter di atas lantai; turunnya melambat sendiri di dekat lantai, naiknya tidak dibatasi. */
+  tombol(dt, k, { maju, kiri, naik, putar: belok, dasar }) {
     const h = arah(k.q), c = Math.cos(h), n = Math.sin(h), [vx, vy, vz] = k.v, z = k.p[2], vm = maju ? c * vx + n * vy : 0, vk = kiri ? c * vy - n * vx : 0, ig = this.ig, redam = 1 + Math.abs(k.w[2]) / 2                 // sambil berputar cepat, rem yang keras membuat drone menggoyang dirinya sendiri sampai naik
     this.jempol = [maju, kiri, belok].map((v, i) => { const u = this.jempol?.[i] ?? 0, d = dt / (i < 2 ? .2 : v && v * u >= 0 ? .4 : .2); return i < 2 && v * u < 0 ? 0 : u + jepit(v - u, -d, d) })          // putar lebih pelan: disentak penuh, airmode menaikkan semua motor dan drone meloncat ke atas dinding
-    if (naik || this.z == null) this.z = z + jepit(vz * Math.abs(vz) / 10, -dasar, sisa)                                                                // tinggi tempat drone berhenti kalau tombol dilepas sekarang
-    const s = this.stik(dt, k, { vx: c * vm - n * vk - .15 * k.a[0], vy: n * vm + c * vk - .15 * k.a[1], sigap: 4 / redam, maks: this.s.angle_limit / redam, putar: 0, ...(naik ? { vz: naik > 0 ? Math.min(2.5, 2.5 * sisa) : -Math.min(2.5, .3 + 2 * dasar) } : { z: this.z }) })
+    if (naik || this.z == null) this.z = z + Math.max(vz * Math.abs(vz) / 10, -dasar)                                                                // tinggi tempat drone berhenti kalau tombol dilepas sekarang
+    const s = this.stik(dt, k, { vx: c * vm - n * vk - .15 * k.a[0], vy: n * vm + c * vk - .15 * k.a[1], sigap: 4 / redam, maks: this.s.angle_limit / redam, putar: 0, ...(naik ? { vz: naik > 0 ? 2.5 : -Math.min(2.5, .3 + 2 * dasar) } : { z: this.z }) })
     if (Math.hypot(vx, vy) > .3) this.ig = ig                                                                                                                // kalau ikut menjumlah selama mengerem, drone mundur lagi sesudah berhenti
     if (kiri) s[0] = 1500 - 500 * this.jempol[1]; if (maju) s[1] = 1500 + 500 * this.jempol[0]; s[3] = 1500 - 500 * this.jempol[2]; return s
   }

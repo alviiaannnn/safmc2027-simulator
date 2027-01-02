@@ -1,8 +1,8 @@
 // Tata letak arena. Meter, x ke kanan, y ke atas (menjauhi pantry). dinding dan jaring: [x1, y1, x2, y2]. daerah: [xmin, ymin, xmax, ymax].
 import { acak } from './terbang.js'
 export const TINGGI = 1.9, TINGGI_JARING = 4, PANEL = .99
-/** Warna meja saji menurut payload yang dimintanya, permintaan tim 26 Desember 2026. Dipakai di arena, layar, dan peta. */
-export const WARNA_ISI = { bola: 'merah', kubus: 'hijau' }
+/** Warna meja saji menurut payload yang dimintanya. Sama dengan warna beanbag yang harus masuk dulu: buku aturan 2027 halaman 10 dan 12, beanbag hijau membuka bola dan beanbag merah membuka kubus. Dipakai di arena, wasit, layar, dan peta. Bisa ditukar di panel misi program pickup. */
+export const WARNA_ISI = { bola: 'hijau', kubus: 'merah' }
 const DER = Math.PI / 180, bulat = v => Math.round(v * 100) / 100
 /** Urutan acak. Bukan sort(() => r() - .5): banyaknya undian di situ tergantung versi browser, jadi nomor labirin yang sama bisa menjadi labirin yang berbeda. */
 const kocok = (A, r) => A.map(v => [r(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1])
@@ -15,7 +15,7 @@ export function isiZona({ jenis, x, y, putar = 0 }) {
 
 /** Arena bersusunan buku aturan 2027. p: letak sekat; bawaannya persis gambar halaman 11. */
 function susun({ xa = -4.89, xb = 4.96, y2 = -.83, y3 = 3, y4 = 6.97, celah = -6, ujung2 = 1.27, ujung3 = -1, ujung4 = 5, tukar = false, cermin = false, nama, id, geser = () => 0 }) {
-  const y1 = -4.86, [kiri, kanan] = tukar ? ['oven', 'eskrim'] : ['eskrim', 'oven'], isi = { eskrim: ['bola', 'hijau'], oven: ['kubus', 'merah'] }
+  const y1 = -4.86, [kiri, kanan] = tukar ? ['oven', 'eskrim'] : ['eskrim', 'oven'], isi = { eskrim: ['bola', WARNA_ISI.bola], oven: ['kubus', WARNA_ISI.kubus] }
   const dKiri = [-10, y3, xa, 10], dKanan = [xb, y1, 10, y3], tk = [(dKiri[0] + dKiri[2]) / 2, dKiri[1] + 4.55], tn = [(dKanan[0] + dKanan[2]) / 2, y1 + 2.55]
   const A = {
     id, nama, batas: [-10, -10, 10, 10],
@@ -36,11 +36,12 @@ function susun({ xa = -4.89, xb = 4.96, y2 = -.83, y3 = 3, y4 = 6.97, celah = -6
 function rapikan(A) { for (const k of ['dinding', 'jaring']) A[k] = A[k].map(s => s.map(bulat)); for (const z of [...A.pickup, ...A.drop]) { z.x = bulat(z.x); z.y = bulat(z.y) } return A }
 
 export const buku = () => susun({ id: 'buku', nama: 'Buku aturan 2027' })
-/** Labirin acak di petak yang tidak sama besar, tiap petak minimal 3 panel (2,97 m). Dua petak digandeng menjadi satu ruang berpintu satu (es krim, oven, meja saji); sisanya lorong yang semuanya tersambung. */
-function labirin(r, id, nama) {
+/** Labirin acak di petak yang tidak sama besar, tiap petak minimal 3 panel (2,97 m). Dua petak digandeng menjadi satu ruang berpintu satu (es krim, oven, meja saji); sisanya lorong yang semuanya tersambung. tetap: ketiga ruang itu, payload, kotak, dan mejanya persis di tempat buku aturan, dan hanya sekat di sekelilingnya yang baru. */
+function labirin(r, id, nama, tetap) {
   const y1 = -4.86, a = (lo, hi) => lo + r() * (hi - lo), n = k => Math.floor(r() * k), bagi = (lo, hi, k) => { const m = Math.round((hi - lo) / PANEL), P = Array(k).fill(3); for (let i = 3 * k; i < m; i++) P[n(k)]++; let p = (lo + hi - m * PANEL) / 2; return [lo, ...P.slice(1).map((_, i) => p += P[i] * PANEL), hi] }
   for (; ;) {
-    const nx = 4 + n(3), ny = 3 + n(2), N = nx * ny, X = bagi(-10, 10, nx), Y = bagi(y1, 10, ny), milik = Array(N).fill(-1), R = [], E = [], buka = new Set(), lubang = a(.05, .4)
+    const nx = tetap ? 4 : 4 + n(3), ny = tetap ? 4 : 3 + n(2), N = nx * ny, X = tetap ? [-10, -4.89, -4.89 + PANEL * (3 + n(4)), 4.96, 10] : bagi(-10, 10, nx), Y = tetap ? [y1, y1 + PANEL * (3 + n(2)), 3, 6.97, 10] : bagi(y1, 10, ny), milik = Array(N).fill(-1), R = [], E = [], buka = new Set(), lubang = a(.05, .4)
+    if (tetap) for (const K of [[8, 12], [3, 7], [13, 14, 15]]) { for (const p of K) milik[p] = R.length; R.push([K[0], K.at(-1)]) }
     for (let c = 0; c < 99 && R.length < 3; c++) { const t = n(2), p = n(ny - t) * nx + n(nx - 1 + t), q = p + (t ? nx : 1); if (milik[p] < 0 && milik[q] < 0) { milik[p] = milik[q] = R.length; R.push([p, q, t]) } }
     for (let p = 0; p < N; p++) { if (p % nx < nx - 1) E.push([p, p + 1, 0, r()]); if (p + nx < N) E.push([p, p + nx, 1, r()]) } E.sort((p, q) => p[3] - q[3])                  // [petak, petak sebelahnya, 0 dinding tegak / 1 dinding datar, undian]
     const induk = milik.map((_, p) => p), akar = p => induk[p] === p ? p : akar(induk[p]); for (const e of E) { const [p, q] = e, u = milik[p], v = milik[q]; if (u >= 0 || v >= 0) { if (u === v) buka.add(e); continue } if (akar(p) !== akar(q)) { induk[akar(p)] = akar(q); buka.add(e) } else if (r() < lubang) buka.add(e) }
@@ -52,19 +53,35 @@ function labirin(r, id, nama) {
     const tutup = new Set(E.filter(e => !buka.has(e)).map(([p, , t]) => t + ':' + p)), dinding = [], sambung = (k, ada, buat) => { for (let i = 0, m = -1; i <= k; i++) { const d = i < k && ada(i); if (d && m < 0) m = i; if (!d && m >= 0) { dinding.push(buat(m, i)); m = -1 } } }
     for (let i = 0; i < nx - 1; i++) sambung(ny, j => tutup.has(`0:${j * nx + i}`), (u, v) => [X[i + 1], Y[u], X[i + 1], Y[v]]); for (let j = -1; j < ny - 1; j++) sambung(nx, i => j < 0 ? !bawah.includes(i) : tutup.has(`1:${j * nx + i}`), (u, v) => [X[u], Y[j + 1], X[v], Y[j + 1]])
     for (const s of [[-10, y1, -10, 10], [10, y1, 10, 10], [-10, 10, 10, 10]]) if (r() < .6) dinding.push(s)
+    const jaring = [[-10, 10, 10, 10], [-10, -10, 10, -10], [-10, -10, -10, 10], [10, -10, 10, 10]]; if (tetap) return rapikan({ ...buku(), id, nama, dinding, jaring })
     const c = r() < .5 ? 1 : -1, di = (p, tepi) => { const [u, v, w, z] = petak(p); return { x: a(u + tepi, w - tepi), y: a(v + tepi, z - tepi) } }, ruang = R.map(([p, q]) => [...petak(p).slice(0, 2), ...petak(q).slice(2)]), pickup = [{ jenis: 'beanbag', x: c * a(-6.5, 2.5), y: a(-7.8, -7.1) }], drop = []
-    for (const [m, jenis, terima] of [[0, 'bola', 'hijau'], [1, 'kubus', 'merah']]) { const [p, q] = r() < .5 ? R[m] : [R[m][1], R[m][0]]; pickup.push({ jenis, ...di(p, 1.3), putar: n(4) * Math.PI / 2 }); drop.push({ terima, ...di(q, 1), s: 1.4 }) }
+    for (const [m, jenis] of ['bola', 'kubus'].entries()) { const [p, q] = r() < .5 ? R[m] : [R[m][1], R[m][0]]; pickup.push({ jenis, ...di(p, 1.3), putar: n(4) * Math.PI / 2 }); drop.push({ terima: WARNA_ISI[jenis], ...di(q, 1), s: 1.4 }) }
     // enam meja: sebaris, dua baris, atau dua kelompok; nomornya bisa mulai dari ujung mana saja
     const [u, v, w, z] = ruang[2], t = R[2][2], b = n(3), P = Array.from({ length: 6 }, (_, i) => b === 1 ? [(i % 3 - 1) * .765, ((i / 3 | 0) - .5) * .765] : [(i - 2.5) * .765 + (b === 2 ? i < 3 ? -.2 : .2 : 0), 0]), pj = Math.max(...P.map(q => q[0])) + .35, lb = b === 1 ? .74 : .35, g = r() < .5, [x, y] = [[u + w, w - u], [v + z, z - v]].map(([s, d], i) => s / 2 + a(-1, 1) * Math.max(0, d / 2 - .65 - (i === t ? pj : lb)))
     P.forEach(([l, s], i) => drop.push({ terima: 'saji', no: g ? 6 - i : i + 1, x: x + (t ? s : l), y: y + (t ? l : s), s: .7 }))
-    return rapikan({ id, nama, batas: [-10, -10, 10, 10], dinding, jaring: [[-10, 10, 10, 10], [-10, -10, 10, -10], [-10, -10, -10, 10], [10, -10, 10, 10]], launchpad: c > 0 ? [5, -10, 10, -5] : [-10, -10, -5, -5], garis: y1, mulai: [7.5 * c, -7.5, c > 0 ? Math.PI : 0], daerah: { pantry: [-10, -10, 10, y1], eskrim: ruang[0], oven: ruang[1], saji: ruang[2] }, pickup, drop })
+    return rapikan({ id, nama, batas: [-10, -10, 10, 10], dinding, jaring, launchpad: c > 0 ? [5, -10, 10, -5] : [-10, -10, -5, -5], garis: y1, mulai: [7.5 * c, -7.5, c > 0 ? Math.PI : 0], daerah: { pantry: [-10, -10, 10, y1], eskrim: ruang[0], oven: ruang[1], saji: ruang[2] }, pickup, drop })
   }
 }
 /** Arena acak bernomor: sepertiganya susunan buku aturan yang digeser, dibalik, dan ditukar, sisanya labirin dengan bentuk baru. Sekatnya selalu dari panel utuh 0,99 m seperti dinding aslinya, jadi "minimal 3 m" di buku aturan menjadi 3 panel, 2,97 m. */
-export function acakArena(benih) {
-  const r = acak(benih * 7919 + 13), id = 'acak-' + benih, nama = 'Acak no. ' + benih; if (benih % 3) return { ...labirin(r, id, nama), benih }
+export function acakArena(benih, tetap) {
+  const r = acak(benih * 7919 + 13), id = 'acak-' + benih, nama = 'Acak no. ' + benih; if (tetap || benih % 3) return { ...labirin(r, id, nama, tetap), benih }
   const a = (lo, hi, o = 0) => { const m = Math.ceil((lo - o) / PANEL - .01); return o + PANEL * (m + Math.floor(r() * (Math.floor((hi - o) / PANEL + .01) - m + 1))) }, L = 3 * PANEL, y = (lo, hi) => a(lo, hi, -4.86), y2 = y(-1.9, -.45), y3 = y(Math.max(y2 + L, 2), 3.4), xa = a(-6, -3.9), xb = a(3.9, 6)          // a: garis panel acak antara lo dan hi
   return { ...susun({ id, nama, xa, xb, y2, y3, y4: y(Math.max(y3 + L, 6), 7.03), celah: a(-7, -4.9), ujung2: a(-1.5, xb - L), ujung3: a(xa + L, .99), ujung4: a(2.2, 7), tukar: r() < .5, cermin: r() < .5, geser: m => (2 * r() - 1) * m }), benih }
+}
+
+/** Drop yang diacak, dindingnya tetap. kotak: kedua kotak besar pindah ke tempat acak di dalam daerahnya, dan es krim bisa bertukar sisi dengan oven. meja: keenam meja saji pindah di dalam daerahnya, separuhnya menempel ke meja lain, jadi susunannya bisa deretan, gerombol, atau terpencar. Di arena rekaman 2026 kotak lampunya tetap di tempat, yang bertukar warnanya. */
+export function acakDrop(A, benih, { kotak = true, meja = true } = {}) {
+  const r = acak(benih * 4099 + 7), D = A.daerah, a = (lo, hi) => lo + r() * (hi - lo), P = []
+  if (!D.saji) { if (kotak) { P.push(...kocok(A.drop.map(({ x, y }) => ({ x, y })), r)); A.drop.forEach((k, i) => Object.assign(k, P[i])) } return A }
+  if (kotak && r() < .5) { [D.eskrim, D.oven] = [D.oven, D.eskrim]; for (const z of A.pickup) z.jenis = { bola: 'kubus', kubus: 'bola' }[z.jenis] ?? z.jenis }
+  while (P.length < A.drop.length) {
+    const k = A.drop[P.length], M = P.slice(2); if (!(k.no ? meja : kotak)) { P.push({ x: k.x, y: k.y, s: k.s }); continue }
+    const [u, v, w, z] = k.no ? D.saji : k.terima === WARNA_ISI.bola ? D.eskrim : D.oven, S = [...A.pickup.map(q => ({ ...q, s: 2.6 })), ...P]; let q, c = 60          // S: yang sudah terisi, termasuk zona pickup dan 30 cm di sekelilingnya
+    do { const m = r() < .5 && M[Math.floor(r() * M.length)], g = Math.floor(r() * 4) * Math.PI / 2; q = m ? { x: m.x + .765 * Math.cos(g), y: m.y + .765 * Math.sin(g), s: k.s } : { x: a(u + 1, w - 1), y: a(v + 1, z - 1), s: k.s } }
+    while ((q.x < u + 1 || q.x > w - 1 || q.y < v + 1 || q.y > z - 1 || S.some(o => Math.max(Math.abs(o.x - q.x), Math.abs(o.y - q.y)) < (o.s + q.s) / 2 + .06)) && --c)          // paling sedikit 1 m dari dinding, dan tidak saling menindih
+    c ? P.push(q) : P.length = 0                                  // buntu: ulangi dari awal
+  }
+  const t = D.saji[2] - D.saji[0] < D.saji[3] - D.saji[1] ? 'y' : 'x', M = P.splice(2); if (meja) M.sort((p, q) => p[t] - q[t]); [...P, ...M].forEach((q, i) => Object.assign(A.drop[i], q)); return rapikan(A)          // nomor meja tetap urut dari ujung ke ujung
 }
 
 /** Arena dari hasil peta-labirin/peta.py. Zona 2027 tidak ada di sana: payload ditaruh di lingkaran yang terekam, kotak lampu dipecah menjadi kotak 0,7 m. */

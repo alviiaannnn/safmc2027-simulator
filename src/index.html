@@ -50,8 +50,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--tinta);width:16px;heig
 .pilih input{margin-top:3px}
 .pilih b{font-weight:600}
 .pilih .nilai{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--redup)}
-#pilihPesanan{padding-left:28px;background:var(--isi);box-shadow:inset 5px 0 0 var(--kuning)}
-#pilihPesanan .pilih:has(:checked){box-shadow:none;padding-left:0}
+#pilihPesanan,#pilihAcak{padding-left:28px;background:var(--isi);box-shadow:inset 5px 0 0 var(--kuning)}
+:is(#pilihPesanan,#pilihAcak) .pilih:has(:checked){box-shadow:none;padding-left:0}
 .pilih:has(:checked){box-shadow:inset 5px 0 0 var(--kuning);padding-left:14px;background:var(--isi)}
 .kabar{padding:9px 12px;background:var(--isi);border-left:7px solid var(--redup)}
 .kabar.baik{border-color:var(--hijau)}.kabar.buruk{border-color:var(--merah)}.kabar.awas{border-color:var(--kuning)}
@@ -99,7 +99,7 @@ i.merah,.meja i.merah{background:#b3192a}i.hijau,.meja i.hijau{background:#0b7a3
 #pickup button{position:absolute;pointer-events:auto;cursor:pointer}
 #pickup .tombol{left:50%;bottom:4%;transform:translateX(-50%);font-size:19px}
 #pickup .k{min-width:26px;min-height:26px;padding:0;border:3px solid var(--kuning);background:none}
-#pickup .k span{position:absolute;left:-3px;bottom:100%;background:var(--kuning);color:#111;font-size:14px;font-weight:700;line-height:1.5;padding:0 6px;white-space:nowrap;text-shadow:none}
+#pickup .k span{position:absolute;left:-3px;bottom:100%;background:var(--kuning);color:#111;font-size:14px;font-weight:700;line-height:1.3;padding:1px 6px;white-space:pre;text-align:left;text-shadow:none}
 #pickup .samping{border-style:dashed}
 #pickup .saran{box-shadow:0 0 0 3px rgba(0,0,0,.6),0 0 0 6px var(--kuning)}
 #pickup .dipilih{border-color:#3ddc84;border-width:5px}#pickup .dipilih span{background:#3ddc84}
@@ -111,7 +111,9 @@ i.merah,.meja i.merah{background:#b3192a}i.hijau,.meja i.hijau{background:#0b7a3
 #kotak>div{background:var(--panel);width:min(520px,92vw);max-height:92vh;overflow:auto;padding:24px 26px;border-top:9px solid var(--kuning)}
 #kotak>div>*+*{margin-top:14px}
 #kotak svg{display:block;width:100%;height:min(56vh,480px);background:var(--isi)}
-#kotak>div:has(.dua svg){width:min(980px,94vw)}
+#kotak>div:has(.dua svg,.dua iframe){width:min(980px,94vw)}
+iframe{display:block;border:0;width:100%}
+:root:not(.sambung) .tersambung{display:none}
 .dua{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:18px 30px}
 .dua>div>*+*{margin-top:12px}
 #kotak .angka{font-size:56px;font-weight:700;line-height:1}
@@ -137,7 +139,11 @@ dl.tuts dd{margin:0}
       <div id="statusRadio" class="kabar"></div>
       <div><h2>Latihan</h2><div id="daftarMode" role="radiogroup" aria-label="Latihan" style="margin-top:8px"></div></div>
       <div id="pilihArena"><h2>Arena</h2>
-        <label class="pilih" id="barisKejutan" style="margin-top:8px"><input type="checkbox" data-atur="kejutan"><span><b>Kejutan</b><br><span class="kecil">Labirin, kotak drop, dan meja saji berpindah setiap kali terbang, dan pilot tidak diberi tahu. Carilah lewat kamera. Petanya terbuka sesudah selesai.</span></span></label>
+        <label class="pilih" id="barisKejutan" style="margin-top:8px"><input type="checkbox" data-atur="kejutan"><span><b>Kejutan</b><br><span class="kecil">Arena, kotak drop, dan meja saji bisa diacak setiap kali terbang. Pilot tidak diberi tahu, jadi carilah lewat kamera. Petanya terbuka sesudah selesai.</span></span></label>
+        <div id="pilihAcak" role="group" aria-label="Yang diacak">
+          <label class="pilih"><input type="checkbox" data-atur="acakArena"><span><b>Arena</b><br><span class="kecil">Labirinnya baru. Yang tidak dicentang di bawah ini tetap di tempat buku aturan.</span></span></label>
+          <label class="pilih"><input type="checkbox" data-atur="acakKotak"><span><b>Kotak drop</b><br><span class="kecil">Kotak hijau dan merah berpindah. Es krim dan oven bisa bertukar sisi.</span></span></label>
+          <label class="pilih"><input type="checkbox" data-atur="acakMeja"><span><b>Meja saji</b><br><span class="kecil">Keenam meja berpindah dan pesanannya diundi. Tanpa centang, pesanannya sama seperti misi terakhir.</span></span></label></div>
         <div id="arenaBiasa"><div class="baris" style="margin-top:8px"><select id="arena" class="isi" aria-label="Arena"></select><button class="tombol" id="acakLagi">Acak lagi</button><button class="tombol" id="lihatAtas" aria-pressed="false">Lihat peta</button></div>
         <p class="kecil" style="margin-top:6px">Arena baru dari rekaman bisa dibuka di sini: <label style="text-decoration:underline;cursor:pointer">pilih berkas denah JSON<input type="file" id="bukaDenah" accept=".json" hidden></label></p></div></div>
       <div><div class="baris"><h2 class="isi">Baterai saat mulai</h2><output id="isiAngka"></output></div><input type="range" id="isi" min="2" max="100" step="1" aria-label="Baterai saat mulai"><p class="kecil" id="isiArti"></p></div>
@@ -154,12 +160,13 @@ dl.tuts dd{margin:0}
         <p id="kanalKosong" class="kabar awas" hidden></p>
         <p id="kanalKabar" class="kabar" role="status" hidden></p>
         <table id="tabelRadio"><thead><tr><th>Kanal</th><th>Fungsi</th><th>Nilai</th><th>Balik</th></tr></thead><tbody></tbody></table>
-        <p class="kecil">Urutan bawaan mengikuti dump Betaflight: CH1 sampai CH4 stik, CH5 arm, CH6 dan CH7 roda, CH8 dan CH9 magnet. Kalau magnet lepas saat saklar di posisi menahan, centang Balik. Kanal di atas CH16 muncul sesudah digerakkan. Ganti kamera, ulang, ganti baterai, dan jeda berjalan sekali setiap saklarnya dinyalakan.</p>
+        <p class="kecil">Urutan bawaan mengikuti dump Betaflight: CH1 sampai CH4 stik, CH5 arm, CH6 dan CH7 roda, CH8 dan CH9 magnet, CH11 magnet tengah di drone 3 payload<span class="tersambung">, CH10 saklar trainer untuk pickup</span>. Kalau magnet lepas saat saklar di posisi menahan, centang Balik. Kanal di atas CH16 muncul sesudah digerakkan. Ganti kamera, ulang, ganti baterai, dan jeda berjalan sekali setiap saklarnya dinyalakan.</p>
       </div>
-      <h2>Tanpa radio</h2><p class="kecil">Tiap tombol sama dengan stik yang didorong penuh. Saat dilepas, drone mengerem dan diam di tempat. Dengan keyboard, drone berhenti naik sebelum setinggi dinding.</p><dl class="tuts" id="tuts"></dl>
+      <h2>Tanpa radio</h2><p class="kecil">Tiap tombol sama dengan stik yang didorong penuh. Saat dilepas, drone mengerem dan diam di tempat. W yang terus ditahan menaikkan drone sampai di atas dinding.</p><dl class="tuts" id="tuts"></dl>
     </section>
 
     <section data-isi="drone">
+      <div><h2>Drone yang diterbangkan</h2><div id="pilihDrone" role="radiogroup" aria-label="Drone yang diterbangkan" style="margin-top:8px"></div><p class="kecil tersambung" style="margin-top:6px">Program pickup yang tersambung ikut memakai sistem untuk drone ini.</p></div>
       <p>Angka bertanda perkiraan belum diukur. Timbang atau ukur aslinya, lalu isi di sini. Halaman Log bisa mengisi sebagian dari rekaman Blackbox.</p>
       <table id="tabelDrone"><tbody></tbody></table>
       <div class="baris"><button class="tombol" id="droneSimpan">Simpan ke berkas</button><label class="tombol">Buka berkas<input type="file" id="droneBuka" accept=".json" hidden></label><button class="tombol" id="droneBawaan">Kembali ke angka bawaan</button></div>
