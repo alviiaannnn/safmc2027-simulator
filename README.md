@@ -43,8 +43,6 @@ Jendela hitam yang muncul adalah program pickup. Biarkan terbuka selama latihan,
 - Setelan radio dan nilai di cara A dan B terpisah, jadi radio diatur sekali di masing-masing.
 - Kalau alamat di browser bukan `127.0.0.1:8080` melainkan 8081 atau lebih, program lain sedang memakai 8080. Simulator tetap jalan, tetapi setelan radio tersimpan per alamat, jadi bisa terlihat kosong di sana.
 
-**Tanpa mengunduh:** buka <https://claude.ai/artifact/B2ppG5xLd2d5tzwq1GNbD4>. Versinya lebih lama daripada berkas unduhan, belum ada drone 3 payload, dan browser bisa melarang radio di sana. Log dari link tersimpan sebagai `.txt`, dan halaman Log bisa membacanya.
-
 **Laptop yang cukup:** Core i3 generasi 11 tanpa kartu grafis tambahan sudah 60 gambar per detik. Baru dicoba di Windows 11.
 
 ## Sambungkan radio
@@ -159,7 +157,7 @@ Simulator bisa disambungkan ke [program pickup semi-otonom](https://github.com/a
 - **Pilot diperingatkan bila salah tempat.** Kalau yang terlihat di depan drone bukan yang diminta misi, drone tidak bergerak.
 - **Kombinasinya bisa diketik sendiri** di arahan misi, sebelum menekan **Mulai**. Meja di arena ikut berubah, letaknya tetap. Kombinasi itu dipakai terus sampai diganti, juga kalau diketik di halaman **Pickup** di menu. Kalau **Kejutan** mengacak meja saji, ketikan hanya berlaku untuk misi itu, dan misi berikutnya diundi lagi.
 
-Halaman **Pickup** muncul di menu bila programnya tersambung. Keduanya dibuka bersama lewat `MULAI-SIMULATOR.bat`, lihat [cara memasangnya](#b-simulator--pickup-otonom). Cara memakainya ada [di sana](https://github.com/alviiaannnn/safmc2027-pickup#latihan-bersama-simulator-pilot). Dibuka langsung atau lewat link, simulator jalan seperti biasa tanpa program itu.
+Halaman **Pickup** muncul di menu bila programnya tersambung. Keduanya dibuka bersama lewat `MULAI-SIMULATOR.bat`, lihat [cara memasangnya](#b-simulator--pickup-otonom). Cara memakainya ada [di sana](https://github.com/alviiaannnn/safmc2027-pickup#latihan-bersama-simulator-pilot). Dibuka langsung, simulator jalan seperti biasa tanpa program itu.
 
 ### Kejutan: pilih yang diacak
 
@@ -206,7 +204,6 @@ Setelan radio, angka drone, dan catatan nilai tersimpan di laptop masing-masing.
 | Yang terbuka hanya tulisan kode | Berkasnya terbuka di Notepad. Klik kanan, **Buka dengan**, lalu Chrome atau Edge |
 | "Simulator tidak bisa mulai" | Perbarui Chrome atau Edge, dan nyalakan akselerasi grafis di setelan browser |
 | Radio belum terbaca | Gerakkan stik sesudah halaman terbuka. Ganti kabel; kabel yang hanya untuk mengisi daya tidak bisa. Pilih lagi USB Joystick di radio |
-| Radio dilarang di halaman dari link | Buka `SIMULATOR.html` langsung dari laptop |
 | `MULAI-SIMULATOR.bat`: "Program pickup tidak ada di sebelah folder ini" | Ekstrak ZIP program pickup ke tempat yang sama, dan jangan ganti nama foldernya |
 | `MULAI-SIMULATOR.bat`: pemasangan gagal | Periksa internet, lalu klik dua kali lagi. Kalau Python yang gagal, pasang Python 3.11 64-bit dari python.org dulu |
 | "Pickup otonom tidak aktif" | `SIMULATOR.html` dibuka langsung. Tutup, lalu buka lewat `MULAI-SIMULATOR.bat` |
